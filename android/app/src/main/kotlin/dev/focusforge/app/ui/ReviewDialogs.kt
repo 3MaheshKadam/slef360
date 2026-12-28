@@ -98,10 +98,14 @@ fun RevisionDialog(topic: TopicRow, onSave: (confidence: Int) -> Unit, onDismiss
 }
 
 @Composable
-private fun ConfidencePicker(value: Int, onChange: (Int) -> Unit) {
+fun ConfidencePicker(
+    value: Int,
+    hint: String = "1 or 2 brings the topic back tomorrow. 5 means you could teach it.",
+    onChange: (Int) -> Unit,
+) {
     Column {
         Text("How confident are you?")
-        Muted("1 or 2 brings the topic back tomorrow. 5 means you could teach it.")
+        Muted(hint)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (1..5).forEach { FilterChip(value == it, { onChange(it) }, { Text("$it") }) }
         }

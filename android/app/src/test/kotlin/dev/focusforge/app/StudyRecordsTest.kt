@@ -11,8 +11,13 @@ import dev.focusforge.app.data.StudySettings
 import dev.focusforge.core.ClockReading
 import dev.focusforge.core.SessionTimer
 import dev.focusforge.core.StudyMode
+import dev.focusforge.app.data.QuestionRow
+import dev.focusforge.app.ui.InterviewViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -87,5 +92,24 @@ class StudyRecordsTest {
         assertEquals(0, study.revisions.first().size)
         study.reviewSession(session, 0, 3, null)
         assertEquals("Hybrid retrieval", database.sessions().observeHistory().first().single().session.topic)
+    }
+
+    @Test fun `a mock interview marks weak questions and is saved once finished`() = runBlocking {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        study.addTrack("RAG")
+        val trackId = study.tracks.first().single().track.id
+        val dao = database.interviews()
+        dao.save(QuestionRow("q1", trackId, "What is RRF?"))
+        dao.save(QuestionRow("q2", trackId, "Why rerank?"))
+        val model = InterviewViewModel(dao) { now }
+        model.start(dao.observeQuestions().first(), count = 5)
+        val firstId = model.running.value!!.current!!.id
+        model.rate(1)
+        assertEquals(listOf(firstId), dao.observeQuestions().first { all -> all.any { it.isWeak } }.filter { it.isWeak }.map { it.id })
+        assertTrue(dao.observeInterviews().first().isEmpty())
+        model.rate(5)
+        val saved = dao.observeInterviews().first { it.isNotEmpty() }.single()
+        assertEquals(2 to 1, saved.asked to saved.confident)
+        Dispatchers.resetMain()
     }
 }

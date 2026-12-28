@@ -37,8 +37,8 @@ Selective blocking
 
 Interview practice and reports
 
-- [ ] 16. Question bank with weak questions flagged
-- [ ] 17. Mock interviews from the question bank
+- [x] 16. Question bank with weak questions flagged
+- [x] 17. Mock interviews from the question bank
 - [ ] 18. Productive, neutral and non-productive apps, and a weekly report
 
 ## Step 4: dashboard and release

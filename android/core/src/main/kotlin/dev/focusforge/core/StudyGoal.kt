@@ -6,7 +6,7 @@ object StudyGoal {
      * not break it before then.
      */
     fun streak(studiedMsByDay: Map<Long, Long>, targetMs: Long, today: Long): Int {
-        fun reached(day: Long) = (studiedMsByDay[day] ?: 0) >= targetMs
+        fun reached(day: Long) = (studiedMsByDay[day] ?: 0L) >= targetMs
         var day = if (reached(today)) today else today - 1
         var streak = 0
         while (reached(day)) {

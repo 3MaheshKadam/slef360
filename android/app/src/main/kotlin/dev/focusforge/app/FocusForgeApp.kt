@@ -11,6 +11,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.focusforge.app.data.AndroidPhoneClock
 import dev.focusforge.app.data.FocusDatabase
+import dev.focusforge.app.data.InterviewDao
 import dev.focusforge.app.data.PhoneClock
 import dev.focusforge.app.data.SessionDao
 import dev.focusforge.app.data.SessionSignals
@@ -37,6 +38,9 @@ object AppModule {
 
     @Provides
     fun studyDao(database: FocusDatabase): StudyDao = database.study()
+
+    @Provides
+    fun interviewDao(database: FocusDatabase): InterviewDao = database.interviews()
 
     /** Outlives screens, so that saving a session is never cut short by closing the app. */
     @Provides

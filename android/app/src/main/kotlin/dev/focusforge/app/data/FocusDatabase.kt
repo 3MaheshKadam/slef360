@@ -153,12 +153,15 @@ interface SessionDao {
         TopicRow::class,
         RevisionRow::class,
         RevisionLogRow::class,
+        QuestionRow::class,
+        InterviewRow::class,
     ],
-    version = 3,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3)],
+    version = 4,
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4)],
 )
 @TypeConverters(Converters::class)
 abstract class FocusDatabase : RoomDatabase() {
     abstract fun sessions(): SessionDao
     abstract fun study(): StudyDao
+    abstract fun interviews(): InterviewDao
 }

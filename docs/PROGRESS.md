@@ -32,6 +32,17 @@ results in [S24-CHECKLIST.md](S24-CHECKLIST.md).
 - A video already playing in a floating window may keep playing. Check this on the S24.
 - Android 17's Advanced Protection mode turns off blockers like this one. Leave that mode off.
 
+## Step 3: study tools
+
+Written and tested with simulated Android: tracks and topics, session reviews, revisions, goals and
+streaks, a question bank and mock interviews. Schedules, other session types and selective blocking
+wait for the S24 result, because they build on the blocker.
+
+- A day counts towards the streak when it reaches the daily target.
+- Confidence of 1 or 2 brings a topic back the next day and starts its revisions again.
+- Deleting a track or topic keeps past sessions in the history.
+- New builds install over old ones. A test upgrades a version 1 database and checks its history.
+
 ## Next
 
-Follow [TASKS.md](TASKS.md). The S24 test comes first, then step 3.
+Follow [TASKS.md](TASKS.md). The S24 test comes first, then task 10.

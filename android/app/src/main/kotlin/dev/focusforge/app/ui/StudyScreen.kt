@@ -137,7 +137,7 @@ private fun TrackDialog(
 
 /** Asks for a second tap, because a deleted topic cannot be brought back. */
 @Composable
-private fun DeleteButton(label: String, onDelete: () -> Unit) {
+fun DeleteButton(label: String, onDelete: () -> Unit) {
     var sure by remember { mutableStateOf(false) }
     TextButton(onClick = { if (sure) onDelete() else sure = true }) {
         Text(if (sure) "Tap again to delete" else label, color = MaterialTheme.colorScheme.error)
@@ -192,7 +192,7 @@ private fun TopicEditor(
 }
 
 @Composable
-private fun Field(label: String, value: String, singleLine: Boolean = false, onChange: (String) -> Unit) {
+fun Field(label: String, value: String, singleLine: Boolean = false, onChange: (String) -> Unit) {
     OutlinedTextField(
         value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = singleLine,
     )
