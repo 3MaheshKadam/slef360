@@ -10,12 +10,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.focusforge.app.block.FocusAccessibilityService
 import dev.focusforge.app.data.AppUsage
+import dev.focusforge.app.data.FinishedSession
 import dev.focusforge.app.data.InstalledApp
 import dev.focusforge.app.data.InstalledApps
 import dev.focusforge.app.data.SelectedAppsStore
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.data.SessionRow
-import dev.focusforge.app.data.SessionWithAttempts
 import dev.focusforge.app.data.UsageReader
 import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,7 +50,7 @@ class MainViewModel @Inject constructor(
 ) : ViewModel() {
     val session: StateFlow<SessionRow?> = sessions.active
     val remainingMs: StateFlow<Long?> = sessions.remainingMs.whileVisible(null)
-    val history: StateFlow<List<SessionWithAttempts>> = sessions.history.whileVisible(emptyList())
+    val history: StateFlow<List<FinishedSession>> = sessions.history.whileVisible(emptyList())
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val attempts: StateFlow<Int> = sessions.active

@@ -48,6 +48,7 @@ fun FocusScreen(model: MainViewModel, study: StudyViewModel, onChooseApps: () ->
             RunningSession(running, remaining ?: 0, attempts)
             tracks.orEmpty().flatMap { it.topics }.find { it.id == running.topicId }?.let { TopicDetails(it) }
         } else {
+            TodayPanel(study)
             NewSession(
                 blockerReady = permissions.accessibilityOn && permissions.blockerRunning,
                 selectedCount = selected?.size,

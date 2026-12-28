@@ -10,6 +10,7 @@ import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Relation
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.TypeConverter
@@ -37,7 +38,10 @@ data class SessionRow(
     val blockedPackages: Set<String>,
     /** Null for a session started without choosing a topic. The topic may since have been deleted. */
     val topicId: String? = null,
-)
+) {
+    /** Zero while the session is running. */
+    val durationMs: Long get() = (endedAtMs ?: startedAtMs) - startedAtMs
+}
 
 @Entity(
     tableName = "attempt",
@@ -58,9 +62,30 @@ data class AttemptRow(
     val atMs: Long,
 )
 
-data class SessionWithAttempts(
+/** What the user made of a finished session. Theory and practice are kept apart. */
+@Entity(
+    tableName = "session_review",
+    foreignKeys = [
+        ForeignKey(
+            entity = SessionRow::class,
+            parentColumns = ["id"],
+            childColumns = ["sessionId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class SessionReviewRow(
+    @PrimaryKey val sessionId: String,
+    val theoryMinutes: Int,
+    val practiceMinutes: Int,
+    /** 1 to 5. */
+    val confidence: Int,
+)
+
+data class FinishedSession(
     @Embedded val session: SessionRow,
     val attempts: Int,
+    @Relation(parentColumn = "id", entityColumn = "sessionId") val review: SessionReviewRow?,
 )
 
 class Converters {
@@ -79,13 +104,14 @@ interface SessionDao {
     @Query("SELECT * FROM session WHERE status = 'ACTIVE' LIMIT 1")
     suspend fun active(): SessionRow?
 
+    @Transaction
     @Query(
         """
         SELECT session.*, (SELECT COUNT(*) FROM attempt WHERE sessionId = session.id) AS attempts
         FROM session WHERE status != 'ACTIVE' ORDER BY startedAtMs DESC
         """,
     )
-    fun observeHistory(): Flow<List<SessionWithAttempts>>
+    fun observeHistory(): Flow<List<FinishedSession>>
 
     @Query("SELECT COUNT(*) FROM attempt WHERE sessionId = :sessionId")
     fun observeAttempts(sessionId: String): Flow<Int>
@@ -119,9 +145,17 @@ interface SessionDao {
 }
 
 @Database(
-    entities = [SessionRow::class, AttemptRow::class, TrackRow::class, TopicRow::class],
-    version = 2,
-    autoMigrations = [AutoMigration(1, 2)],
+    entities = [
+        SessionRow::class,
+        AttemptRow::class,
+        SessionReviewRow::class,
+        TrackRow::class,
+        TopicRow::class,
+        RevisionRow::class,
+        RevisionLogRow::class,
+    ],
+    version = 3,
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3)],
 )
 @TypeConverters(Converters::class)
 abstract class FocusDatabase : RoomDatabase() {

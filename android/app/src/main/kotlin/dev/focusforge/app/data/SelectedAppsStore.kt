@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.preferences by preferencesDataStore("focusforge")
+internal val Context.preferences by preferencesDataStore("focusforge")
 private val SELECTED = stringSetPreferencesKey("blocked_packages")
 
 @Singleton

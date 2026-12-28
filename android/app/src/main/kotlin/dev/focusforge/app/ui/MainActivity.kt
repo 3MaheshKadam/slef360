@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         model.refresh()
+        study.refresh()
     }
 }
 
@@ -71,7 +72,7 @@ private fun App(model: MainViewModel, study: StudyViewModel) {
                 Tab.STUDY -> StudyScreen(study)
                 Tab.APPS -> AppsScreen(model)
                 Tab.USAGE -> UsageScreen(model)
-                Tab.HISTORY -> HistoryScreen(model)
+                Tab.HISTORY -> HistoryScreen(model, study)
             }
         }
     }

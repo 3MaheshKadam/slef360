@@ -1,6 +1,7 @@
 package dev.focusforge.app.ui
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -18,6 +19,7 @@ fun duration(ms: Long): String {
     return when {
         minutes < 1 -> "under 1 min"
         minutes < 60 -> "$minutes min"
+        minutes % 60 == 0L -> "${minutes / 60} h"
         else -> "${minutes / 60} h ${minutes % 60} min"
     }
 }
@@ -25,6 +27,9 @@ fun duration(ms: Long): String {
 fun clockTime(ms: Long): String = format(ms, "h:mm a")
 
 fun dayAndTime(ms: Long): String = format(ms, "EEE d MMM, h:mm a")
+
+fun day(epochDay: Long): String =
+    DateTimeFormatter.ofPattern("EEE d MMM").format(LocalDate.ofEpochDay(epochDay))
 
 fun count(n: Int, noun: String): String = if (n == 1) "1 $noun" else "$n ${noun}s"
 

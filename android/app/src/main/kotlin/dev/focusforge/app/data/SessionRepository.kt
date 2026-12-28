@@ -37,7 +37,7 @@ class SessionRepository @Inject constructor(
     val active: StateFlow<SessionRow?> =
         dao.observeActive().stateIn(scope, SharingStarted.Eagerly, null)
 
-    val history: Flow<List<SessionWithAttempts>> = dao.observeHistory()
+    val history: Flow<List<FinishedSession>> = dao.observeHistory()
 
     /** Time left, updated every second. Null when no session is running. */
     @OptIn(ExperimentalCoroutinesApi::class)

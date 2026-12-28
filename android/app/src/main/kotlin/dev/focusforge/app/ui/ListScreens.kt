@@ -1,6 +1,7 @@
 package dev.focusforge.app.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,11 +19,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.focusforge.app.data.FinishedSession
 import dev.focusforge.app.data.SessionStatus
 
 @Composable
@@ -76,20 +81,30 @@ fun UsageScreen(model: MainViewModel) {
 }
 
 @Composable
-fun HistoryScreen(model: MainViewModel) {
+fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
     val history by model.history.collectAsStateWithLifecycle()
-    val note = if (history.isEmpty()) "Finished sessions will appear here." else count(history.size, "session")
+    var reviewing by remember { mutableStateOf<FinishedSession?>(null) }
+    val note = if (history.isEmpty()) "Finished sessions will appear here."
+    else "${count(history.size, "session")}. Tap one to review it."
     ListScreen("History", note) {
-        items(history, key = { it.session.id }) { (session, attempts) ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        items(history, key = { it.session.id }) { finished ->
+            val (session, attempts, review) = finished
+            Column(Modifier.fillMaxWidth().clickable { reviewing = finished }.padding(vertical = 12.dp)) {
                 Text(session.topic, style = MaterialTheme.typography.bodyLarge)
-                val length = duration((session.endedAtMs ?: session.startedAtMs) - session.startedAtMs)
+                val length = duration(session.durationMs)
                 val ending = if (session.status == SessionStatus.ENDED_EARLY) ", ended early" else ""
                 Muted("${dayAndTime(session.startedAtMs)}, $length$ending")
                 Muted(count(attempts, "distraction attempt"))
+                if (review != null) {
+                    Muted(
+                        "Theory ${review.theoryMinutes} min, practice ${review.practiceMinutes} min, " +
+                            "confidence ${review.confidence} of 5",
+                    )
+                }
             }
         }
     }
+    reviewing?.let { finished -> ReviewSession(study, finished) { reviewing = null } }
 }
 
 @Composable

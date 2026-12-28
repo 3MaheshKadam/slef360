@@ -19,9 +19,9 @@ Work from the top. **You** marks a task only the owner can do.
 Study records
 
 - [x] 6. Study tracks and topics, with notes, links, an exercise and a recall question
-- [ ] 7. After a session: theory and practice time, confidence from 1 to 5
-- [ ] 8. Revisions at 1, 3, 7, 14 and 30 days, with a list of what is due
-- [ ] 9. Goals: four hours a day, the career goal, streaks
+- [x] 7. After a session: theory and practice time, confidence from 1 to 5
+- [x] 8. Revisions at 1, 3, 7, 14 and 30 days, with a list of what is due
+- [x] 9. Goals: four hours a day, the career goal, streaks
 
 Sessions and schedules
 

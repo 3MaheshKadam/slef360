@@ -39,6 +39,8 @@ import dev.focusforge.app.data.TrackWithTopics
 @Composable
 fun StudyScreen(model: StudyViewModel) {
     val loaded by model.tracks.collectAsStateWithLifecycle()
+    val revisions by model.revisions.collectAsStateWithLifecycle()
+    val dueDays = revisions.associate { it.revision.topicId to it.revision.state.dueDay }
     var editing by remember { mutableStateOf<TopicRow?>(null) }
     var namingNew by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<TrackRow?>(null) }
@@ -76,11 +78,11 @@ fun StudyScreen(model: StudyViewModel) {
                 }
             }
             items(topics.sortedBy { it.name.lowercase() }, key = { it.id }) { topic ->
-                Text(
-                    topic.name,
-                    Modifier.fillMaxWidth().clickable { editing = topic }.padding(vertical = 14.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                Column(Modifier.fillMaxWidth().clickable { editing = topic }.padding(vertical = 12.dp)) {
+                    Text(topic.name, style = MaterialTheme.typography.bodyLarge)
+                    dueDays[topic.id]?.let { Muted("Next revision ${day(it)}") }
+                    if (topic.isWeak) Text("Weak question", color = MaterialTheme.colorScheme.error)
+                }
             }
             item(key = "add-${track.id}") {
                 TextButton(onClick = { editing = StudyRepository.newTopic(track.id) }) { Text("Add topic") }
