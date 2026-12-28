@@ -24,6 +24,13 @@ class UsageLogTest {
         assertEquals(0L, usage.of(AppKind.OTHER))
     }
 
+    @Test fun `rounded parts add up to the rounded total`() {
+        val usage = log(monday to mapOf("reels" to 225_000L, "docs" to 95_000L)).on(monday)!!
+        assertEquals(5 * MINUTE, usage.totalMs)
+        assertEquals(4 * MINUTE, usage.of(AppKind.DISTRACTING))
+        assertEquals(MINUTE, usage.of(AppKind.PRODUCTIVE))
+    }
+
     @Test fun `weeks run from monday to sunday and leave out the current one`() {
         val log = log(monday - 1 to reels(5), monday to reels(10), monday + 6 to reels(20), monday + 7 to reels(30))
         val weeks = log.weeks(today = monday + 7, installDay = monday + 7)

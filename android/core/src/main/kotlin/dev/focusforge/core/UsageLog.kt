@@ -11,6 +11,7 @@ enum class AppKind { DISTRACTING, PRODUCTIVE, OTHER }
 data class DailyUsage(
     val recordedDays: Int,
     val perApp: Map<String, Long>,
+    /** In whole minutes that add up to [totalMs]. */
     val perKind: Map<AppKind, Long>,
 ) {
     val totalMs: Long get() = perKind.values.sum()
@@ -38,7 +39,10 @@ class UsageLog(private val days: Map<Long, Map<String, Long>>, private val kindO
         val perApp = recorded.flatMap { it.entries }
             .groupBy({ it.key }, { it.value })
             .mapValues { (_, times) -> times.sum() / recorded.size }
-        val perKind = perApp.entries.groupBy({ kindOf(it.key) }, { it.value }).mapValues { it.value.sum() }
+        val perKind = perApp.entries
+            .groupBy({ kindOf(it.key) }, { it.value })
+            .mapValues { it.value.sum() }
+            .let(::wholeMinutes)
         return DailyUsage(recorded.size, perApp, perKind)
     }
 
@@ -68,6 +72,16 @@ class UsageLog(private val days: Map<Long, Map<String, Long>>, private val kindO
         /** Null when there was too little before to say anything useful. */
         fun changePercent(nowMs: Long, beforeMs: Long): Int? =
             if (beforeMs < 60_000) null else ((nowMs - beforeMs) * 100.0 / beforeMs).roundToInt()
+
+        /**
+         * Rounds to minutes so that the parts still add up to the total. The minutes lost by rounding
+         * down go to the parts that lost the most.
+         */
+        private fun wholeMinutes(parts: Map<AppKind, Long>): Map<AppKind, Long> {
+            val missing = (parts.values.sum() / 60_000 - parts.values.sumOf { it / 60_000 }).toInt()
+            val roundedUp = parts.entries.sortedByDescending { it.value % 60_000 }.take(missing).map { it.key }
+            return parts.mapValues { (kind, ms) -> (ms / 60_000 + if (kind in roundedUp) 1 else 0) * 60_000 }
+        }
 
         private fun monday(day: Long): Long =
             LocalDate.ofEpochDay(day).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toEpochDay()
