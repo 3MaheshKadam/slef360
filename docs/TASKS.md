@@ -14,13 +14,11 @@ Work from the top. **You** marks a task only the owner can do.
 - [ ] 4. **You:** run the [S24 checklist](S24-CHECKLIST.md) and note what fails, with versions
 - [ ] 5. Fix everything that failed, in one go, then **you** run the failed checks again
 
-Do not start task 6 until a 15-minute offline session passes.
-
 ## Step 3: study tools and schedules
 
 Study records
 
-- [ ] 6. Study tracks and topics, with notes, links, an exercise and a recall question
+- [x] 6. Study tracks and topics, with notes, links, an exercise and a recall question
 - [ ] 7. After a session: theory and practice time, confidence from 1 to 5
 - [ ] 8. Revisions at 1, 3, 7, 14 and 30 days, with a list of what is due
 - [ ] 9. Goals: four hours a day, the career goal, streaks

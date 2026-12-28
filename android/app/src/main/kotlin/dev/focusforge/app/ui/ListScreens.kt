@@ -93,7 +93,7 @@ fun HistoryScreen(model: MainViewModel) {
 }
 
 @Composable
-private fun ListScreen(title: String, note: String, content: LazyListScope.() -> Unit) {
+fun ListScreen(title: String, note: String, content: LazyListScope.() -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(24.dp)) {
         item {
             Text(title, style = MaterialTheme.typography.headlineMedium)
@@ -104,7 +104,7 @@ private fun ListScreen(title: String, note: String, content: LazyListScope.() ->
 }
 
 @Composable
-private fun Muted(text: String, modifier: Modifier = Modifier) {
+fun Muted(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         modifier,

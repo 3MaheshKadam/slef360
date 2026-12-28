@@ -59,7 +59,13 @@ class SessionRepository @Inject constructor(
     fun attempts(sessionId: String): Flow<Int> = dao.observeAttempts(sessionId)
 
     /** Returns false when a session is already running. */
-    suspend fun start(topic: String, mode: StudyMode, plannedMs: Long, blocked: Set<String>): Boolean =
+    suspend fun start(
+        topic: String,
+        mode: StudyMode,
+        plannedMs: Long,
+        blocked: Set<String>,
+        topicId: String? = null,
+    ): Boolean =
         lock.withLock {
             val now = clock.read()
             val session = SessionRow(
@@ -71,6 +77,7 @@ class SessionRepository @Inject constructor(
                 endedAtMs = null,
                 timer = SessionTimer.start(plannedMs, now),
                 blockedPackages = blocked,
+                topicId = topicId,
             )
             dao.startIfNoneActive(session).also { started ->
                 if (started) signals.running(session, plannedMs)

@@ -88,10 +88,10 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { selectedApps.set(packageName, blocked) }
     }
 
-    fun startStrict(topic: String, minutes: Int) {
+    fun startStrict(topic: String, topicId: String?, minutes: Int) {
         val blocked = selected.value.orEmpty()
         if (blocked.isEmpty()) return
-        viewModelScope.launch { sessions.start(topic, StudyMode.STRICT, minutes * 60_000L, blocked) }
+        viewModelScope.launch { sessions.start(topic, StudyMode.STRICT, minutes * 60_000L, blocked, topicId) }
     }
 
     private fun accessibilityOn(): Boolean =

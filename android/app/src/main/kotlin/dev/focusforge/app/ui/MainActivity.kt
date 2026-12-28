@@ -26,11 +26,12 @@ import dev.focusforge.app.R
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val model: MainViewModel by viewModels()
+    private val study: StudyViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FocusTheme { App(model) } }
+        setContent { FocusTheme { App(model, study) } }
     }
 
     override fun onResume() {
@@ -41,13 +42,14 @@ class MainActivity : ComponentActivity() {
 
 private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
     FOCUS("Focus", R.drawable.ic_tab_focus),
+    STUDY("Study", R.drawable.ic_tab_study),
     APPS("Apps", R.drawable.ic_tab_apps),
     USAGE("Usage", R.drawable.ic_tab_usage),
     HISTORY("History", R.drawable.ic_tab_history),
 }
 
 @Composable
-private fun App(model: MainViewModel) {
+private fun App(model: MainViewModel, study: StudyViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.FOCUS) }
     Scaffold(
         bottomBar = {
@@ -65,7 +67,8 @@ private fun App(model: MainViewModel) {
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (tab) {
-                Tab.FOCUS -> FocusScreen(model, onChooseApps = { tab = Tab.APPS })
+                Tab.FOCUS -> FocusScreen(model, study, onChooseApps = { tab = Tab.APPS })
+                Tab.STUDY -> StudyScreen(study)
                 Tab.APPS -> AppsScreen(model)
                 Tab.USAGE -> UsageScreen(model)
                 Tab.HISTORY -> HistoryScreen(model)

@@ -1,5 +1,6 @@
 package dev.focusforge.app.data
 
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -34,6 +35,8 @@ data class SessionRow(
     @Embedded val timer: SessionTimer,
     /** Fixed at the start, so editing the app list cannot open a hole in a running session. */
     val blockedPackages: Set<String>,
+    /** Null for a session started without choosing a topic. The topic may since have been deleted. */
+    val topicId: String? = null,
 )
 
 @Entity(
@@ -115,8 +118,13 @@ interface SessionDao {
     suspend fun updateTimer(id: String, endsAtWallMs: Long, endsAtElapsedMs: Long, bootCount: Int)
 }
 
-@Database(entities = [SessionRow::class, AttemptRow::class], version = 1)
+@Database(
+    entities = [SessionRow::class, AttemptRow::class, TrackRow::class, TopicRow::class],
+    version = 2,
+    autoMigrations = [AutoMigration(1, 2)],
+)
 @TypeConverters(Converters::class)
 abstract class FocusDatabase : RoomDatabase() {
     abstract fun sessions(): SessionDao
+    abstract fun study(): StudyDao
 }

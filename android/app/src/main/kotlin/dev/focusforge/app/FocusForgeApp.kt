@@ -14,6 +14,7 @@ import dev.focusforge.app.data.FocusDatabase
 import dev.focusforge.app.data.PhoneClock
 import dev.focusforge.app.data.SessionDao
 import dev.focusforge.app.data.SessionSignals
+import dev.focusforge.app.data.StudyDao
 import dev.focusforge.app.block.AndroidSessionSignals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,9 @@ object AppModule {
 
     @Provides
     fun sessionDao(database: FocusDatabase): SessionDao = database.sessions()
+
+    @Provides
+    fun studyDao(database: FocusDatabase): StudyDao = database.study()
 
     /** Outlives screens, so that saving a session is never cut short by closing the app. */
     @Provides

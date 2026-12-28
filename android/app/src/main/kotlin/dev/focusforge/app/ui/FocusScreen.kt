@@ -27,14 +27,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.focusforge.app.data.SessionRow
+import dev.focusforge.app.data.TrackWithTopics
 
 @Composable
-fun FocusScreen(model: MainViewModel, onChooseApps: () -> Unit) {
+fun FocusScreen(model: MainViewModel, study: StudyViewModel, onChooseApps: () -> Unit) {
     val session by model.session.collectAsStateWithLifecycle()
     val remaining by model.remainingMs.collectAsStateWithLifecycle()
     val attempts by model.attempts.collectAsStateWithLifecycle()
     val permissions by model.permissions.collectAsStateWithLifecycle()
     val selected by model.selected.collectAsStateWithLifecycle()
+    val tracks by study.tracks.collectAsStateWithLifecycle()
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -44,10 +46,12 @@ fun FocusScreen(model: MainViewModel, onChooseApps: () -> Unit) {
         PermissionCards(permissions, sessionRunning = running != null)
         if (running != null) {
             RunningSession(running, remaining ?: 0, attempts)
+            tracks.orEmpty().flatMap { it.topics }.find { it.id == running.topicId }?.let { TopicDetails(it) }
         } else {
             NewSession(
                 blockerReady = permissions.accessibilityOn && permissions.blockerRunning,
                 selectedCount = selected?.size,
+                tracks = tracks.orEmpty(),
                 onChooseApps = onChooseApps,
                 onStart = model::startStrict,
             )
@@ -81,22 +85,31 @@ private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int
 private fun NewSession(
     blockerReady: Boolean,
     selectedCount: Int?,
+    tracks: List<TrackWithTopics>,
     onChooseApps: () -> Unit,
-    onStart: (topic: String, minutes: Int) -> Unit,
+    onStart: (topic: String, topicId: String?, minutes: Int) -> Unit,
 ) {
     var topic by rememberSaveable { mutableStateOf("") }
+    var topicId by rememberSaveable { mutableStateOf<String?>(null) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     var minutes by rememberSaveable { mutableIntStateOf(15) }
     var confirming by rememberSaveable { mutableStateOf(false) }
 
     Text("Start a session", style = MaterialTheme.typography.headlineMedium)
     OutlinedTextField(
         value = topic,
-        onValueChange = { topic = it.take(80) },
+        onValueChange = {
+            topic = it.take(80)
+            topicId = null
+        },
         label = { Text("What will you study?") },
         placeholder = { Text("Hybrid retrieval") },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+    if (tracks.any { it.topics.isNotEmpty() }) {
+        TextButton(onClick = { choosing = true }) { Text("Choose from your topics") }
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(2, 15, 25, 60).forEach {
             FilterChip(
@@ -123,6 +136,17 @@ private fun NewSession(
         Text("Start Strict session")
     }
 
+    if (choosing) {
+        TopicPicker(
+            tracks = tracks,
+            onPick = {
+                topic = it.name
+                topicId = it.id
+                choosing = false
+            },
+            onDismiss = { choosing = false },
+        )
+    }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
@@ -131,7 +155,7 @@ private fun NewSession(
             confirmButton = {
                 TextButton(onClick = {
                     confirming = false
-                    onStart(topic, minutes)
+                    onStart(topic, topicId, minutes)
                 }) { Text("Start session") }
             },
             dismissButton = {
