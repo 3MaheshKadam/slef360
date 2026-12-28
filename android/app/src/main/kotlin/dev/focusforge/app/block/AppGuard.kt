@@ -35,7 +35,8 @@ class AppGuard(
     /** A session counts only while it has time left, so access returns even if nothing has settled yet. */
     private fun runningSession(): SessionRow? = sessions.active.value?.takeIf { sessions.remaining(it) > 0 }
 
-    fun mode(): StudyMode = runningSession()?.mode ?: modes.value.everyday
+    /** A plain study timer does not switch Discipline Mode off. */
+    fun mode(): StudyMode = maxOf(runningSession()?.mode ?: StudyMode.NORMAL, modes.value.everyday)
 
     /** [isOpening] is false when the app was already in front and is only being checked again. */
     fun decide(packageName: String, isOpening: Boolean = true): Decision {

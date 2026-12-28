@@ -32,13 +32,14 @@ import dev.focusforge.app.data.TrackWithTopics
 import dev.focusforge.core.StudyMode
 
 @Composable
-fun FocusScreen(model: MainViewModel, study: StudyViewModel, onChooseApps: () -> Unit) {
+fun FocusScreen(model: MainViewModel, study: StudyViewModel, routines: RoutineViewModel, onChooseApps: () -> Unit) {
     val session by model.session.collectAsStateWithLifecycle()
     val remaining by model.remainingMs.collectAsStateWithLifecycle()
     val attempts by model.attempts.collectAsStateWithLifecycle()
     val permissions by model.permissions.collectAsStateWithLifecycle()
     val selected by model.selected.collectAsStateWithLifecycle()
     val modeSettings by model.modeSettings.collectAsStateWithLifecycle()
+    val allRoutines by routines.routines.collectAsStateWithLifecycle()
     var strictChosen by rememberSaveable { mutableStateOf(false) }
     val mode = if (strictChosen) StudyMode.STRICT else modeSettings.everyday
     val tracks by study.tracks.collectAsStateWithLifecycle()
@@ -69,6 +70,7 @@ fun FocusScreen(model: MainViewModel, study: StudyViewModel, onChooseApps: () ->
                     color = MaterialTheme.colorScheme.error,
                 )
             }
+            routines.nextLabel(allRoutines.orEmpty())?.let { Text("Next routine: $it") }
             TodayPanel(study)
             NewSession(
                 mode = mode,
@@ -86,6 +88,7 @@ fun FocusScreen(model: MainViewModel, study: StudyViewModel, onChooseApps: () ->
 private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int, onEnd: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(session.topic, style = MaterialTheme.typography.headlineMedium)
+        if (session.routineId != null) Muted("Started by your routine")
         Text(countdown(remainingMs), style = TimerStyle)
         Text(
             "Ends at ${clockTime(System.currentTimeMillis() + remainingMs)}",
@@ -93,7 +96,7 @@ private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int
         )
         Text(
             when (session.mode) {
-                StudyMode.NORMAL -> "Normal Mode. Nothing is blocked."
+                StudyMode.NORMAL -> "Study timer only. It blocks nothing by itself."
                 StudyMode.DISCIPLINE ->
                     "Discipline Mode. ${count(attempts, "distraction attempt")} so far."
                 StudyMode.STRICT ->

@@ -15,6 +15,7 @@ import dev.focusforge.app.data.InstalledApp
 import dev.focusforge.app.data.InstalledApps
 import dev.focusforge.app.data.ModeSettings
 import dev.focusforge.app.data.ModeStore
+import dev.focusforge.app.data.RoutineRunner
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.data.SessionRow
 import dev.focusforge.app.data.UsageReader
@@ -46,6 +47,7 @@ data class UsageReport(val hasAccess: Boolean, val apps: List<AppUsage>)
 class MainViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val sessions: SessionRepository,
+    private val routines: RoutineRunner,
     private val modes: ModeStore,
     private val installedApps: InstalledApps,
     private val usageReader: UsageReader,
@@ -83,7 +85,7 @@ class MainViewModel @Inject constructor(
             usageAccess = usageReader.hasAccess(),
             notifications = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
         )
-        viewModelScope.launch { sessions.settle() }
+        viewModelScope.launch { routines.sync() }
         viewModelScope.launch { apps.value = installedApps.blockable() }
         viewModelScope.launch { usage.value = UsageReport(usageReader.hasAccess(), usageReader.today()) }
     }

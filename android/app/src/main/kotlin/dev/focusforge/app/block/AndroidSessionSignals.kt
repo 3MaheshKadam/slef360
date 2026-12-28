@@ -23,19 +23,27 @@ class AndroidSessionSignals @Inject constructor(
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val notifications = context.getSystemService(NotificationManager::class.java)
 
-    override fun running(session: SessionRow, remainingMs: Long) {
+    override fun running(session: SessionRow, remainingMs: Long) = show(RUNNING, session, remainingMs)
+
+    override fun startedByRoutine(session: SessionRow, remainingMs: Long) = show(ROUTINE, session, remainingMs)
+
+    private fun show(channel: String, session: SessionRow, remainingMs: Long) {
         alarms.setExactAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME_WAKEUP,
             SystemClock.elapsedRealtime() + remainingMs,
             alarmIntent(),
         )
         notifications.createNotificationChannel(
-            NotificationChannel(RUNNING, "Running session", NotificationManager.IMPORTANCE_LOW),
+            if (channel == ROUTINE) {
+                NotificationChannel(ROUTINE, "Routine started", NotificationManager.IMPORTANCE_DEFAULT)
+            } else {
+                NotificationChannel(RUNNING, "Running session", NotificationManager.IMPORTANCE_LOW)
+            },
         )
         notifications.notify(
             NOTIFICATION_ID,
             builder(
-                RUNNING,
+                channel,
                 session.topic,
                 when (session.mode) {
                     StudyMode.NORMAL -> "Study timer running"
@@ -89,6 +97,7 @@ class AndroidSessionSignals @Inject constructor(
 
     private companion object {
         const val RUNNING = "running"
+        const val ROUTINE = "routine"
         const val FINISHED = "finished"
         const val NOTIFICATION_ID = 1
     }

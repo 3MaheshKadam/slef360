@@ -55,7 +55,11 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
             Column(Modifier.fillMaxWidth().clickable { reviewing = finished }.padding(vertical = 12.dp)) {
                 Text(session.topic, style = MaterialTheme.typography.bodyLarge)
                 val length = duration(session.durationMs)
-                val ending = if (session.status == SessionStatus.ENDED_EARLY) ", ended early" else ""
+                val ending = when (session.status) {
+                    SessionStatus.ENDED_EARLY -> ", ended early"
+                    SessionStatus.REPLACED -> ", a stricter routine took over"
+                    else -> ""
+                }
                 Muted("${dayAndTime(session.startedAtMs)}, $length$ending")
                 Muted(count(attempts, "distraction attempt"))
                 if (review != null) {

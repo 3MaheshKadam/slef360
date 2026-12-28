@@ -154,6 +154,7 @@ class SessionFlowTest {
         override fun running(session: SessionRow, remainingMs: Long) {
             lastRemainingMs = remainingMs
         }
+        override fun startedByRoutine(session: SessionRow, remainingMs: Long) = running(session, remainingMs)
         override fun completed(session: SessionRow) {
             completed++
         }

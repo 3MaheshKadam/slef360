@@ -19,7 +19,14 @@ import dev.focusforge.core.SessionTimer
 import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.flow.Flow
 
-enum class SessionStatus { ACTIVE, COMPLETED, ENDED_EARLY }
+enum class SessionStatus {
+    ACTIVE,
+    COMPLETED,
+    ENDED_EARLY,
+
+    /** A stricter routine took over before the end. */
+    REPLACED,
+}
 
 /**
  * One study session, running or finished. A session is a single row for its whole life, so it can
@@ -38,6 +45,9 @@ data class SessionRow(
     val blockedPackages: Set<String>,
     /** Null for a session started without choosing a topic. The topic may since have been deleted. */
     val topicId: String? = null,
+    /** Which run of which routine started this session. Null when the user did. */
+    val routineId: String? = null,
+    val routineStartMs: Long? = null,
 ) {
     /** Zero while the session is running. */
     val durationMs: Long get() = (endedAtMs ?: startedAtMs) - startedAtMs
@@ -130,6 +140,17 @@ interface SessionDao {
         return true
     }
 
+    /** Whether a routine's run has finished or was ended by the user. */
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM session
+            WHERE routineId = :routineId AND routineStartMs = :startMs AND status IN ('COMPLETED', 'ENDED_EARLY')
+        )
+        """,
+    )
+    suspend fun isRoutineRunDone(routineId: String, startMs: Long): Boolean
+
     /** Returns 1 only for the call that actually ended the session, so repeats are harmless. */
     @Query("UPDATE session SET status = :status, endedAtMs = :endedAtMs WHERE id = :id AND status = 'ACTIVE'")
     suspend fun finish(id: String, status: SessionStatus, endedAtMs: Long): Int
@@ -155,13 +176,15 @@ interface SessionDao {
         RevisionLogRow::class,
         QuestionRow::class,
         InterviewRow::class,
+        RoutineRow::class,
     ],
-    version = 4,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4)],
+    version = 5,
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5)],
 )
 @TypeConverters(Converters::class)
 abstract class FocusDatabase : RoomDatabase() {
     abstract fun sessions(): SessionDao
     abstract fun study(): StudyDao
     abstract fun interviews(): InterviewDao
+    abstract fun routines(): RoutineDao
 }

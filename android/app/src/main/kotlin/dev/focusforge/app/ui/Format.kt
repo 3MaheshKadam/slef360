@@ -2,6 +2,7 @@ package dev.focusforge.app.ui
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -27,6 +28,9 @@ fun duration(ms: Long): String {
 fun clockTime(ms: Long): String = format(ms, "h:mm a")
 
 fun dayAndTime(ms: Long): String = format(ms, "EEE d MMM, h:mm a")
+
+fun timeOfDay(minute: Int): String =
+    DateTimeFormatter.ofPattern("h:mm a").format(LocalTime.ofSecondOfDay(minute * 60L))
 
 fun day(epochDay: Long): String =
     DateTimeFormatter.ofPattern("EEE d MMM").format(LocalDate.ofEpochDay(epochDay))

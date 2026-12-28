@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.focusforge.app.block.BlockActivity
 import dev.focusforge.app.block.FocusAccessibilityService
 import dev.focusforge.app.block.SettleReceiver
+import dev.focusforge.app.data.RoutineRow
 import dev.focusforge.app.data.SessionStatus
 import dev.focusforge.core.BlockReason
 import dev.focusforge.core.DisciplineRule
@@ -27,6 +28,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
+import java.time.LocalTime
 
 /** The app as it is installed: real injection, manifest, service, receiver and alarm. */
 @RunWith(RobolectricTestRunner::class)
@@ -78,6 +80,21 @@ class AppWiringTest {
         assertEquals(1, history.size)
         assertEquals(SessionStatus.COMPLETED, history.single().session.status)
         assertEquals(1, history.single().attempts)
+
+        service.appScope.launch {
+            // Starts a minute ago, so it runs now and is due again tomorrow.
+            val minute = LocalTime.now().toSecondOfDay() / 60
+            val start = (minute + 24 * 60 - 1) % (24 * 60)
+            service.routines.save(
+                RoutineRow("r", "Night", RoutineRow.EVERY_DAY, start, (start + 60) % (24 * 60), StudyMode.DISCIPLINE),
+            )
+        }
+        waitFor("the routine") { sessions.active.value?.routineId == "r" }
+        waitFor("both alarms") { alarms.scheduledAlarms.size == 2 }
+        val notifications = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+        waitFor("the notification") { notifications.allNotifications.any { it.extras.getString("android.title") == "Night" } }
+        service.appScope.launch { sessions.endEarly() }
+        waitFor("the routine to end") { sessions.active.value == null }
 
         service.appScope.launch {
             service.modes.setRule("com.instagram.android", DisciplineRule.Block)

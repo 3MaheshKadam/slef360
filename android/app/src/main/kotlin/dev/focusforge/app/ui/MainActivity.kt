@@ -32,11 +32,12 @@ class MainActivity : ComponentActivity() {
     private val model: MainViewModel by viewModels()
     private val study: StudyViewModel by viewModels()
     private val interviews: InterviewViewModel by viewModels()
+    private val routines: RoutineViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FocusTheme { App(model, study, interviews) } }
+        setContent { FocusTheme { App(model, study, interviews, routines) } }
     }
 
     override fun onResume() {
@@ -48,14 +49,21 @@ class MainActivity : ComponentActivity() {
 
 private enum class Page(val label: String, @param:DrawableRes val icon: Int) {
     FOCUS("Focus", R.drawable.ic_tab_focus),
+    ROUTINES("Routines", R.drawable.ic_tab_routines),
     STUDY("Study", R.drawable.ic_tab_study),
     APPS("Apps", R.drawable.ic_tab_apps),
-    USAGE("Usage", R.drawable.ic_tab_usage),
-    HISTORY("History", R.drawable.ic_tab_history),
+    PROGRESS("Progress", R.drawable.ic_tab_usage),
 }
 
 @Composable
-private fun App(model: MainViewModel, study: StudyViewModel, interviews: InterviewViewModel) {
+private fun App(
+    model: MainViewModel,
+    study: StudyViewModel,
+    interviews: InterviewViewModel,
+    routines: RoutineViewModel,
+) {
+    val tracks by study.tracks.collectAsStateWithLifecycle()
+    val settings by model.modeSettings.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Page.FOCUS) }
     Scaffold(
         bottomBar = {
@@ -73,25 +81,33 @@ private fun App(model: MainViewModel, study: StudyViewModel, interviews: Intervi
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (tab) {
-                Page.FOCUS -> FocusScreen(model, study, onChooseApps = { tab = Page.APPS })
-                Page.STUDY -> StudyTab(study, interviews)
+                Page.FOCUS -> FocusScreen(model, study, routines, onChooseApps = { tab = Page.APPS })
+                Page.ROUTINES -> RoutineScreen(routines, tracks.orEmpty(), settings.selected.isNotEmpty())
+                Page.STUDY -> TwoTabs(
+                    "Topics", { StudyScreen(study) },
+                    "Questions", { InterviewScreen(interviews, tracks.orEmpty().map { it.track }) },
+                )
                 Page.APPS -> AppsScreen(model)
-                Page.USAGE -> UsageScreen(model)
-                Page.HISTORY -> HistoryScreen(model, study)
+                Page.PROGRESS -> TwoTabs("Screen time", { UsageScreen(model) }, "Sessions", { HistoryScreen(model, study) })
             }
         }
     }
 }
 
 @Composable
-private fun StudyTab(study: StudyViewModel, interviews: InterviewViewModel) {
-    val tracks by study.tracks.collectAsStateWithLifecycle()
-    var showQuestions by rememberSaveable { mutableStateOf(false) }
+private fun TwoTabs(
+    first: String,
+    firstContent: @Composable () -> Unit,
+    second: String,
+    secondContent: @Composable () -> Unit,
+) {
+    // Keyed by name, so that each page remembers its own choice.
+    var showSecond by rememberSaveable(first) { mutableStateOf(false) }
     Column {
-        SecondaryTabRow(selectedTabIndex = if (showQuestions) 1 else 0) {
-            Tab(selected = !showQuestions, onClick = { showQuestions = false }, text = { Text("Topics") })
-            Tab(selected = showQuestions, onClick = { showQuestions = true }, text = { Text("Questions") })
+        SecondaryTabRow(selectedTabIndex = if (showSecond) 1 else 0) {
+            Tab(selected = !showSecond, onClick = { showSecond = false }, text = { Text(first) })
+            Tab(selected = showSecond, onClick = { showSecond = true }, text = { Text(second) })
         }
-        if (showQuestions) InterviewScreen(interviews, tracks.orEmpty().map { it.track }) else StudyScreen(study)
+        if (showSecond) secondContent() else firstContent()
     }
 }

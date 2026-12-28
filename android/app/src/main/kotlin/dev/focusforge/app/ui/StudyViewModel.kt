@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.focusforge.app.data.FinishedSession
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.data.SessionRow
+import dev.focusforge.app.data.SessionStatus
 import dev.focusforge.app.data.StudyRepository
 import dev.focusforge.app.data.StudySettings
 import dev.focusforge.app.data.StudyTargets
@@ -56,7 +57,7 @@ class StudyViewModel @Inject constructor(
                 studiedMs = studied[today] ?: 0,
                 streak = StudyGoal.streak(studied, targets.dailyMinutes * 60_000L, today),
                 targets = targets,
-                toReview = history.firstOrNull()?.takeIf {
+                toReview = history.firstOrNull { it.session.status != SessionStatus.REPLACED }?.takeIf {
                     it.review == null && StudyRepository.dayOf(it.session.startedAtMs) >= today - 1
                 },
                 due = revisions.filter { it.revision.state.dueDay <= today }.map { it.topic },

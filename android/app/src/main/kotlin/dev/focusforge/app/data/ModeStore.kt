@@ -10,6 +10,7 @@ import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -38,6 +39,9 @@ class ModeStore @Inject constructor(
             selected = it[SELECTED].orEmpty(),
         )
     }.stateIn(scope, SharingStarted.Eagerly, ModeSettings())
+
+    /** Read from storage, because [settings] may not have loaded yet right after a restart. */
+    suspend fun strictApps(): Set<String> = context.preferences.data.first()[SELECTED].orEmpty()
 
     suspend fun setEveryday(mode: StudyMode) {
         require(mode != StudyMode.STRICT) { "Strict needs a session with an end time" }

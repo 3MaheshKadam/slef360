@@ -9,6 +9,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import dagger.hilt.android.AndroidEntryPoint
 import dev.focusforge.app.data.ModeStore
+import dev.focusforge.app.data.RoutineRunner
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.data.UsageReader
 import dev.focusforge.core.BlockReason
@@ -25,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -38,6 +40,7 @@ import javax.inject.Inject
 class FocusAccessibilityService : AccessibilityService() {
     @Inject lateinit var guard: AppGuard
     @Inject lateinit var sessions: SessionRepository
+    @Inject lateinit var routines: RoutineRunner
     @Inject lateinit var modes: ModeStore
     @Inject lateinit var usage: UsageReader
     @Inject lateinit var appScope: CoroutineScope
@@ -51,7 +54,7 @@ class FocusAccessibilityService : AccessibilityService() {
         _running.value = true
         watcher?.cancel()
         watcher = scope.launch {
-            launch { sessions.settle() }
+            launch { followRoutines() }
             // Finishes the session on time while the phone is awake. The alarm covers sleep.
             launch { sessions.remainingMs.collect {} }
             combine(sessions.active, modes.settings) { session, settings -> session?.id to settings }
@@ -62,6 +65,19 @@ class FocusAccessibilityService : AccessibilityService() {
                     usage.currentApp()?.let(::onAppInFront)
                 }
         }
+    }
+
+    /** Checks when the routines or the session change, and when the next routine is due. */
+    private suspend fun followRoutines() {
+        combine(routines.routines, sessions.active) { all, session -> all to session?.id }
+            .distinctUntilChanged()
+            .collectLatest {
+                while (true) {
+                    // Waiting stands still while the phone sleeps. The alarm covers that.
+                    val next = routines.sync() ?: break
+                    delay((next - System.currentTimeMillis()).coerceAtLeast(1_000))
+                }
+            }
     }
 
     /** Changes inside an app matter only for finding Reels and Shorts, so stay deaf to them otherwise. */

@@ -13,9 +13,12 @@ import dev.focusforge.app.data.AndroidPhoneClock
 import dev.focusforge.app.data.FocusDatabase
 import dev.focusforge.app.data.InterviewDao
 import dev.focusforge.app.data.PhoneClock
+import dev.focusforge.app.data.RoutineAlarm
+import dev.focusforge.app.data.RoutineDao
 import dev.focusforge.app.data.SessionDao
 import dev.focusforge.app.data.SessionSignals
 import dev.focusforge.app.data.StudyDao
+import dev.focusforge.app.block.AndroidRoutineAlarm
 import dev.focusforge.app.block.AndroidSessionSignals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +44,12 @@ object AppModule {
 
     @Provides
     fun interviewDao(database: FocusDatabase): InterviewDao = database.interviews()
+
+    @Provides
+    fun routineDao(database: FocusDatabase): RoutineDao = database.routines()
+
+    @Provides
+    fun routineAlarm(alarm: AndroidRoutineAlarm): RoutineAlarm = alarm
 
     /** Outlives screens, so that saving a session is never cut short by closing the app. */
     @Provides
