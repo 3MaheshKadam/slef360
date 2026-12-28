@@ -8,7 +8,7 @@ A personal Android app that protects study time, with an optional web dashboard.
 | `android/app` | The app: screens, storage, and the service that covers blocked apps. |
 | `web/` | Next.js and PostgreSQL. Only a health check and the database schema so far. |
 | `contracts/` | The API that both sides follow. |
-| `docs/` | [Progress](docs/PROGRESS.md) and the [S24 test checklist](docs/S24-CHECKLIST.md). |
+| `docs/` | [Tasks](docs/TASKS.md), [progress](docs/PROGRESS.md) and the [S24 test checklist](docs/S24-CHECKLIST.md). |
 
 ## Build the app
 

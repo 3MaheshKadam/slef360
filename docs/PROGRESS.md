@@ -34,4 +34,4 @@ results in [S24-CHECKLIST.md](S24-CHECKLIST.md).
 
 ## Next
 
-Step 3: app limits, schedules, selective blocking, tracks, question bank, revisions, reports.
+Follow [TASKS.md](TASKS.md). The S24 test comes first, then step 3.
