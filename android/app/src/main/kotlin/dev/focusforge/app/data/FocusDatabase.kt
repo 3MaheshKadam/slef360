@@ -1,0 +1,122 @@
+package dev.focusforge.app.data
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Embedded
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import androidx.room.Transaction
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
+import dev.focusforge.core.SessionTimer
+import dev.focusforge.core.StudyMode
+import kotlinx.coroutines.flow.Flow
+
+enum class SessionStatus { ACTIVE, COMPLETED, ENDED_EARLY }
+
+/**
+ * One study session, running or finished. A session is a single row for its whole life, so it can
+ * only ever appear once in the history.
+ */
+@Entity(tableName = "session", indices = [Index("status")])
+data class SessionRow(
+    @PrimaryKey val id: String,
+    val topic: String,
+    val mode: StudyMode,
+    val status: SessionStatus,
+    val startedAtMs: Long,
+    val endedAtMs: Long?,
+    @Embedded val timer: SessionTimer,
+    /** Fixed at the start, so editing the app list cannot open a hole in a running session. */
+    val blockedPackages: Set<String>,
+)
+
+@Entity(
+    tableName = "attempt",
+    foreignKeys = [
+        ForeignKey(
+            entity = SessionRow::class,
+            parentColumns = ["id"],
+            childColumns = ["sessionId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("sessionId")],
+)
+data class AttemptRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sessionId: String,
+    val packageName: String,
+    val atMs: Long,
+)
+
+data class SessionWithAttempts(
+    @Embedded val session: SessionRow,
+    val attempts: Int,
+)
+
+class Converters {
+    @TypeConverter
+    fun packagesToText(packages: Set<String>): String = packages.sorted().joinToString("\n")
+
+    @TypeConverter
+    fun textToPackages(text: String): Set<String> = text.lines().filter { it.isNotEmpty() }.toSet()
+}
+
+@Dao
+interface SessionDao {
+    @Query("SELECT * FROM session WHERE status = 'ACTIVE' LIMIT 1")
+    fun observeActive(): Flow<SessionRow?>
+
+    @Query("SELECT * FROM session WHERE status = 'ACTIVE' LIMIT 1")
+    suspend fun active(): SessionRow?
+
+    @Query(
+        """
+        SELECT session.*, (SELECT COUNT(*) FROM attempt WHERE sessionId = session.id) AS attempts
+        FROM session WHERE status != 'ACTIVE' ORDER BY startedAtMs DESC
+        """,
+    )
+    fun observeHistory(): Flow<List<SessionWithAttempts>>
+
+    @Query("SELECT COUNT(*) FROM attempt WHERE sessionId = :sessionId")
+    fun observeAttempts(sessionId: String): Flow<Int>
+
+    @Insert
+    suspend fun insert(session: SessionRow)
+
+    @Insert
+    suspend fun insertAttempt(attempt: AttemptRow)
+
+    /** Returns false when a session is already running. */
+    @Transaction
+    suspend fun startIfNoneActive(session: SessionRow): Boolean {
+        if (active() != null) return false
+        insert(session)
+        return true
+    }
+
+    /** Returns 1 only for the call that actually ended the session, so repeats are harmless. */
+    @Query("UPDATE session SET status = :status, endedAtMs = :endedAtMs WHERE id = :id AND status = 'ACTIVE'")
+    suspend fun finish(id: String, status: SessionStatus, endedAtMs: Long): Int
+
+    @Query(
+        """
+        UPDATE session
+        SET endsAtWallMs = :endsAtWallMs, endsAtElapsedMs = :endsAtElapsedMs, bootCount = :bootCount
+        WHERE id = :id AND status = 'ACTIVE'
+        """,
+    )
+    suspend fun updateTimer(id: String, endsAtWallMs: Long, endsAtElapsedMs: Long, bootCount: Int)
+}
+
+@Database(entities = [SessionRow::class, AttemptRow::class], version = 1)
+@TypeConverters(Converters::class)
+abstract class FocusDatabase : RoomDatabase() {
+    abstract fun sessions(): SessionDao
+}

@@ -1,0 +1,32 @@
+package dev.focusforge.app.ui
+
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** Rounds up, so that a 15-minute session opens on 15:00 and shows 00:00 only when it is over. */
+fun countdown(ms: Long): String {
+    val seconds = (ms + 999) / 1_000
+    val hours = seconds / 3_600
+    val rest = String.format(Locale.ROOT, "%02d:%02d", seconds % 3_600 / 60, seconds % 60)
+    return if (hours > 0) "$hours:$rest" else rest
+}
+
+fun duration(ms: Long): String {
+    val minutes = ms / 60_000
+    return when {
+        minutes < 1 -> "under 1 min"
+        minutes < 60 -> "$minutes min"
+        else -> "${minutes / 60} h ${minutes % 60} min"
+    }
+}
+
+fun clockTime(ms: Long): String = format(ms, "h:mm a")
+
+fun dayAndTime(ms: Long): String = format(ms, "EEE d MMM, h:mm a")
+
+fun count(n: Int, noun: String): String = if (n == 1) "1 $noun" else "$n ${noun}s"
+
+private fun format(ms: Long, pattern: String): String =
+    DateTimeFormatter.ofPattern(pattern).format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))

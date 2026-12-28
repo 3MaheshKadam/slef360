@@ -1,0 +1,76 @@
+// FocusForge cloud schema.
+// The phone is the source of truth for blocking. This database only keeps study
+// records and settings so that they can be read on a laptop. Raw screen events
+// are never stored here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StudyMode {
+  NORMAL
+  DISCIPLINE
+  STRICT
+}
+
+enum SessionStatus {
+  COMPLETED
+  ENDED_EARLY
+}
+
+model User {
+  id          String         @id @default(uuid()) @db.Uuid
+  email       String         @unique
+  displayName String?
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  tracks      StudyTrack[]
+  sessions    FocusSession[]
+}
+
+model StudyTrack {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String         @db.Uuid
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  topics    Topic[]
+  sessions  FocusSession[]
+
+  @@unique([userId, name])
+}
+
+model Topic {
+  id       String         @id @default(uuid()) @db.Uuid
+  trackId  String         @db.Uuid
+  track    StudyTrack     @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  name     String
+  sessions FocusSession[]
+
+  @@unique([trackId, name])
+}
+
+/// A finished session. The id is created on the phone, so uploading the same
+/// session twice updates one row and never creates a duplicate.
+model FocusSession {
+  id             String        @id @db.Uuid
+  userId         String        @db.Uuid
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trackId        String?       @db.Uuid
+  track          StudyTrack?   @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  topicId        String?       @db.Uuid
+  topic          Topic?        @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  mode           StudyMode
+  status         SessionStatus
+  startedAt      DateTime      @db.Timestamptz(3)
+  endedAt        DateTime      @db.Timestamptz(3)
+  plannedSeconds Int
+  attemptCount   Int           @default(0)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, startedAt])
+}

@@ -1,0 +1,29 @@
+openapi: 3.1.0
+info:
+  title: FocusForge API
+  version: 0.1.0
+paths:
+  /api/v1/health:
+    get:
+      summary: Service and database status
+      responses:
+        "200":
+          description: Running. The database is reachable or not configured.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: Running, but the configured database is unreachable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, service, database, time]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        service: { type: string, const: focusforge-web }
+        database: { type: string, enum: [ok, not_configured, unreachable] }
+        time: { type: string, format: date-time }

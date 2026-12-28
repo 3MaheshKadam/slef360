@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FocusForge</string>
+    <string name="accessibility_label">FocusForge app blocker</string>
+    <string name="accessibility_description">FocusForge uses this only to notice which app is in front. When a study session is running and you open an app you chose to block, it shows the study screen instead. It cannot read what is on your screen, what you type or your messages, and nothing leaves your phone.</string>
+</resources>

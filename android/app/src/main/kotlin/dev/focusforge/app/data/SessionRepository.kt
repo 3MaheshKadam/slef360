@@ -1,0 +1,110 @@
+package dev.focusforge.app.data
+
+import dev.focusforge.core.SessionTimer
+import dev.focusforge.core.StudyMode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** The alarm and notification that go with a session. */
+interface SessionSignals {
+    fun running(session: SessionRow, remainingMs: Long)
+    fun completed(session: SessionRow)
+    fun cleared()
+}
+
+@Singleton
+class SessionRepository @Inject constructor(
+    private val dao: SessionDao,
+    private val clock: PhoneClock,
+    private val signals: SessionSignals,
+    scope: CoroutineScope,
+) {
+    private val lock = Mutex()
+
+    val active: StateFlow<SessionRow?> =
+        dao.observeActive().stateIn(scope, SharingStarted.Eagerly, null)
+
+    val history: Flow<List<SessionWithAttempts>> = dao.observeHistory()
+
+    /** Time left, updated every second. Null when no session is running. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val remainingMs: Flow<Long?> = active.flatMapLatest { session ->
+        if (session == null) flowOf(null)
+        else flow {
+            while (true) {
+                val left = remaining(session)
+                emit(left)
+                if (left == 0L) break
+                delay(left % 1_000 + 1)
+            }
+            settle()
+        }
+    }
+
+    fun remaining(session: SessionRow): Long = session.timer.remainingMs(clock.read())
+
+    fun attempts(sessionId: String): Flow<Int> = dao.observeAttempts(sessionId)
+
+    /** Returns false when a session is already running. */
+    suspend fun start(topic: String, mode: StudyMode, plannedMs: Long, blocked: Set<String>): Boolean =
+        lock.withLock {
+            val now = clock.read()
+            val session = SessionRow(
+                id = UUID.randomUUID().toString(),
+                topic = topic.trim().ifEmpty { "Study session" },
+                mode = mode,
+                status = SessionStatus.ACTIVE,
+                startedAtMs = now.wallMs,
+                endedAtMs = null,
+                timer = SessionTimer.start(plannedMs, now),
+                blockedPackages = blocked,
+            )
+            dao.startIfNoneActive(session).also { started ->
+                if (started) signals.running(session, plannedMs)
+            }
+        }
+
+    /** Refused in Strict Mode. */
+    suspend fun endEarly(): Boolean = lock.withLock {
+        val session = dao.active() ?: return false
+        if (!session.mode.canEndInApp) return false
+        dao.finish(session.id, SessionStatus.ENDED_EARLY, clock.read().wallMs)
+        signals.cleared()
+        true
+    }
+
+    /**
+     * Brings the saved session in line with the clock: finishes it when time is up, otherwise
+     * restores its alarm and notification. Safe to call at any time and any number of times.
+     */
+    suspend fun settle() = lock.withLock {
+        val session = dao.active() ?: return@withLock
+        val now = clock.read()
+        if (session.timer.isExpired(now)) {
+            val endedAt = session.startedAtMs + session.timer.plannedMs
+            if (dao.finish(session.id, SessionStatus.COMPLETED, endedAt) == 1) signals.completed(session)
+        } else {
+            val timer = session.timer.reanchored(now)
+            if (timer != session.timer) {
+                dao.updateTimer(session.id, timer.endsAtWallMs, timer.endsAtElapsedMs, timer.bootCount)
+            }
+            signals.running(session, timer.remainingMs(now))
+        }
+    }
+
+    suspend fun recordAttempt(sessionId: String, packageName: String) =
+        dao.insertAttempt(AttemptRow(sessionId = sessionId, packageName = packageName, atMs = clock.read().wallMs))
+}
