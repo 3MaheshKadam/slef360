@@ -6,8 +6,17 @@ Android version: ____  One UI: ____  Instagram: ____  YouTube: ____  Game and ve
 
 ## Install
 
-1. Copy `focusforge-debug.apk` to the phone and open it. Allow installs from that app if asked. If
-   Samsung refuses, turn off Settings > Security and privacy > Auto Blocker while you install.
+1. Install from a computer with a USB cable. Opening the APK on the phone, from WhatsApp or a file
+   manager, is blocked by Google Play Protect because the app uses Accessibility.
+   - On the phone: Settings > About phone > Software information, tap **Build number** seven times.
+     Then turn on Settings > Developer options > **USB debugging**. If it is greyed out, turn off
+     Settings > Security and privacy > Auto Blocker first.
+   - On the computer: download Google's
+     [Platform Tools](https://developer.android.com/tools/releases/platform-tools) and unzip them.
+     Put the APK in that folder and open a terminal there.
+   - Connect the phone, accept the prompt on it, and run `.\adb install -r focusforge-0.2.0.apk`
+     (`./adb` on Mac or Linux). `-r` keeps your data when a newer build replaces an older one.
+   - Turn Auto Blocker back on and USB debugging off when you are done.
 2. Open FocusForge and tap **Open Accessibility**. Find FocusForge under installed apps and turn it on.
    If the switch is greyed out, tap **Open App info**, the three dots, then **Allow restricted settings**.
 3. Allow Usage Access and notifications.
