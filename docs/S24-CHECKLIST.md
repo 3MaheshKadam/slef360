@@ -1,0 +1,33 @@
+# S24 test checklist
+
+Nothing here has been run yet. Write pass or fail, and what you saw.
+
+Android version: ____  One UI: ____  Instagram: ____  YouTube: ____  Game and version: ____
+
+## Install
+
+1. Copy `focusforge-debug.apk` to the phone and open it. Allow installs from that app if asked. If
+   Samsung refuses, turn off Settings > Security and privacy > Auto Blocker while you install.
+2. Open FocusForge and tap **Open Accessibility**. Find FocusForge under installed apps and turn it on.
+   If the switch is greyed out, tap **Open App info**, the three dots, then **Allow restricted settings**.
+3. Allow Usage Access and notifications.
+4. In the Apps tab, choose Instagram, YouTube and one game.
+5. Run a 2-minute session first, then the 15-minute one.
+
+## 15-minute session, offline
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| 1 | Turn on flight mode, start 15 minutes, remove FocusForge from recent apps | The notification keeps counting | |
+| 2 | Open Instagram, YouTube and the game, once each | Blocking screen each time; 3 attempts | |
+| 3 | Open a study app and the phone dialler | Both open | |
+| 4 | Lock for a minute, then unlock | Same end time | |
+| 5 | Wait for the end, then open Instagram | It opens; one row in History | |
+| 6 | Start again and restart the phone. Unlock it | The timer continues and blocking works | |
+| 7 | Turn FocusForge off in Accessibility during a session | A red warning in the app | |
+| 8 | Start YouTube in a floating window, then start a session | Note what happens | |
+
+## Later steps
+
+- Messages against Reels, and videos against Shorts: step 3.
+- Sync twice without duplicates: step 4.

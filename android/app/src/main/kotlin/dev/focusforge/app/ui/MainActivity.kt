@@ -5,8 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -17,7 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import dagger.hilt.android.AndroidEntryPoint
+import dev.focusforge.app.R
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -35,11 +39,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val label: String, val mark: String) {
-    FOCUS("Focus", "◷"),
-    APPS("Apps", "▦"),
-    USAGE("Usage", "▤"),
-    HISTORY("History", "✓"),
+private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
+    FOCUS("Focus", R.drawable.ic_tab_focus),
+    APPS("Apps", R.drawable.ic_tab_apps),
+    USAGE("Usage", R.drawable.ic_tab_usage),
+    HISTORY("History", R.drawable.ic_tab_history),
 }
 
 @Composable
@@ -52,7 +56,7 @@ private fun App(model: MainViewModel) {
                     NavigationBarItem(
                         selected = tab == it,
                         onClick = { tab = it },
-                        icon = { Text(it.mark) },
+                        icon = { Icon(painterResource(it.icon), contentDescription = null) },
                         label = { Text(it.label) },
                     )
                 }

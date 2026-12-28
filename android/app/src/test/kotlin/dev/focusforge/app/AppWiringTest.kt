@@ -1,0 +1,80 @@
+package dev.focusforge.app
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Context
+import android.content.Intent
+import android.view.accessibility.AccessibilityEvent
+import androidx.test.core.app.ApplicationProvider
+import dev.focusforge.app.block.BlockActivity
+import dev.focusforge.app.block.FocusAccessibilityService
+import dev.focusforge.app.block.SettleReceiver
+import dev.focusforge.app.data.SessionStatus
+import dev.focusforge.core.StudyMode
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
+
+/** The app as it is installed: real injection, manifest, service, receiver and alarm. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class AppWiringTest {
+    private val app = ApplicationProvider.getApplicationContext<FocusForgeApp>()
+
+    private fun waitFor(what: String, condition: () -> Boolean) {
+        repeat(250) {
+            ShadowLooper.idleMainLooper()
+            if (condition()) return
+            Thread.sleep(20)
+        }
+        throw AssertionError("Timed out waiting for $what")
+    }
+
+    private fun AccessibilityService.open(packageName: String) = onAccessibilityEvent(
+        AccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED).also { it.packageName = packageName },
+    )
+
+    @Test fun `opening a blocked app shows the blocking screen until the alarm ends the session`() {
+        val service = Robolectric.buildService(FocusAccessibilityService::class.java).create().get()
+        val sessions = service.sessions
+        AccessibilityService::class.java.getDeclaredMethod("onServiceConnected")
+            .apply { isAccessible = true }.invoke(service)
+        assertTrue(FocusAccessibilityService.running.value)
+
+        // Not runBlocking: the service settles on this same main thread, which has to stay free.
+        service.appScope.launch { sessions.start("RAG", StudyMode.STRICT, 900_000, setOf("com.instagram.android")) }
+        waitFor("the session") { sessions.active.value != null }
+
+        service.open("com.example.reader")
+        assertNull(shadowOf(app).nextStartedActivity)
+        service.open("com.instagram.android")
+        val shown = shadowOf(app).nextStartedActivity
+        assertEquals(BlockActivity::class.java.name, shown.component?.className)
+        assertTrue(shown.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+
+        val alarms = shadowOf(app.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager)
+        assertEquals(1, alarms.scheduledAlarms.size)
+
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(15))
+        app.sendBroadcast(Intent(app, SettleReceiver::class.java))
+        waitFor("the session to end") { sessions.active.value == null }
+        service.open("com.instagram.android")
+        assertNull(shadowOf(app).nextStartedActivity)
+
+        val history = runBlocking { sessions.history.first() }
+        assertEquals(1, history.size)
+        assertEquals(SessionStatus.COMPLETED, history.single().session.status)
+        assertEquals(1, history.single().attempts)
+    }
+}

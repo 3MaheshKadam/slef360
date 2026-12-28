@@ -66,7 +66,7 @@ private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int
         )
         Text(
             "${count(session.blockedPackages.size, "app")} blocked. " +
-                "Opened ${count(attempts, "time")} so far.",
+                "${count(attempts, "distraction attempt")} so far.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
@@ -102,7 +102,7 @@ private fun NewSession(
             FilterChip(
                 selected = minutes == it,
                 onClick = { minutes = it },
-                label = { Text(if (it == 2) "2 min test" else "$it min") },
+                label = { Text("$it min") },
             )
         }
     }

@@ -7,7 +7,9 @@ plugins {
 
 android {
     namespace = "dev.focusforge.app"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "dev.focusforge.app"

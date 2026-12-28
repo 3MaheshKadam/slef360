@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
@@ -97,7 +98,11 @@ private fun PermissionCard(
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(reason, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-            actions.forEach { (label, onClick) -> TextButton(onClick = onClick) { Text(label) } }
+            FlowRow {
+                actions.forEach { (label, onClick) ->
+                    TextButton(onClick = onClick) { Text(label) }
+                }
+            }
         }
     }
 }
