@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -69,26 +70,25 @@ fun StudyScreen(model: StudyViewModel) {
         }
         tracks.forEach { (track, topics) ->
             item(key = track.id) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(track.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    TextButton(onClick = { renaming = track }) { Text("Edit") }
+                Panel(Modifier.padding(bottom = 16.dp).animateItem()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(track.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        TextButton(onClick = { renaming = track }) { Text("Edit") }
+                    }
+                    topics.sortedBy { it.name.lowercase() }.forEach { topic ->
+                        Column(Modifier.fillMaxWidth().clickable { editing = topic }.padding(vertical = 8.dp)) {
+                            Text(topic.name, style = MaterialTheme.typography.bodyLarge)
+                            dueDays[topic.id]?.let { Muted("Next revision ${day(it)}") }
+                            if (topic.isWeak) Text("Weak question", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    InlineAction("Add topic") { editing = StudyRepository.newTopic(track.id) }
                 }
-            }
-            items(topics.sortedBy { it.name.lowercase() }, key = { it.id }) { topic ->
-                Column(Modifier.fillMaxWidth().clickable { editing = topic }.padding(vertical = 12.dp)) {
-                    Text(topic.name, style = MaterialTheme.typography.bodyLarge)
-                    dueDays[topic.id]?.let { Muted("Next revision ${day(it)}") }
-                    if (topic.isWeak) Text("Weak question", color = MaterialTheme.colorScheme.error)
-                }
-            }
-            item(key = "add-${track.id}") {
-                TextButton(onClick = { editing = StudyRepository.newTopic(track.id) }) { Text("Add topic") }
             }
         }
-        item { TextButton(onClick = { namingNew = true }) { Text("Add track") } }
+        item {
+            FilledTonalButton(onClick = { namingNew = true }) { Text("Add track") }
+        }
     }
 
     if (namingNew) {
@@ -160,15 +160,21 @@ private fun TopicEditor(
     BackHandler(onBack = onClose)
 
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(if (isNew) "New topic" else "Edit topic", style = MaterialTheme.typography.headlineMedium)
-        Field("Topic", name, singleLine = true) { name = it.take(80) }
-        Field("Notes", notes) { notes = it }
-        Field("Links and books, one per line", resources) { resources = it }
-        Field("Practical exercise", exercise) { exercise = it }
-        Field("Question to answer from memory", question) { question = it }
+        Text(
+            if (isNew) "New topic" else "Edit topic",
+            Modifier.padding(horizontal = 4.dp),
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Panel {
+            Field("Topic", name, singleLine = true) { name = it.take(80) }
+            Field("Notes", notes) { notes = it }
+            Field("Links and books, one per line", resources) { resources = it }
+            Field("Practical exercise", exercise) { exercise = it }
+            Field("Question to answer from memory", question) { question = it }
+        }
         Button(
             onClick = {
                 onSave(
@@ -195,8 +201,12 @@ private fun TopicEditor(
 fun Field(label: String, value: String, singleLine: Boolean = false, onChange: (String) -> Unit) {
     OutlinedTextField(
         value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = singleLine,
+        shape = MaterialTheme.shapes.medium,
     )
 }
+
+val TopicRow.hasDetails: Boolean
+    get() = listOf(notes, resources, exercise, recallQuestion).any { it.isNotBlank() }
 
 /** What was prepared for a topic. Empty parts are left out. */
 @Composable

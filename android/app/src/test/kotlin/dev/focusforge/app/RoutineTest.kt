@@ -120,6 +120,17 @@ class RoutineTest {
         assertNull(active())
     }
 
+    @Test fun `ending a session while routines are being checked does not start it again`() = runBlocking {
+        add("evening", 18, 22, StudyMode.DISCIPLINE)
+        goTo("18:00")
+        // The apps are read after the check for finished runs and before the start.
+        val interrupted = RoutineRunner(
+            database.routines(), sessions, { sessions.endEarly(); emptySet() }, { now }, { alarmAt = it },
+        )
+        interrupted.sync()
+        assertNull(active())
+    }
+
     @Test fun `a manual strict session runs to its end first`() = runBlocking {
         goTo("05:50")
         sessions.start("mine", StudyMode.STRICT, 30 * MINUTE, setOf("x"))

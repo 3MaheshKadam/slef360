@@ -1,9 +1,11 @@
 package dev.focusforge.app.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -51,9 +53,15 @@ fun TodayPanel(model: StudyViewModel) {
             }
             TextButton(onClick = { editing = true }) { Text("Edit goals") }
         }
+        val share by animateFloatAsState(
+            (progress.studiedMs / (progress.targets.dailyMinutes * 60_000f)).coerceAtMost(1f),
+            label = "goal",
+        )
         LinearProgressIndicator(
-            progress = { (progress.studiedMs / (progress.targets.dailyMinutes * 60_000f)).coerceAtMost(1f) },
-            modifier = Modifier.fillMaxWidth(),
+            progress = { share },
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            gapSize = 0.dp,
+            drawStopIndicator = {},
         )
         progress.toReview?.let { finished ->
             ActionRow("Review your last session: ${finished.session.topic}", "Review") { reviewing = finished }

@@ -101,6 +101,8 @@ class SessionRepository @Inject constructor(
 
     /** Starts a routine's session for the time left, unless one at least as strict is running. */
     suspend fun startRoutine(routine: RoutineRow, run: Occurrence, strictApps: Set<String>) = exclusively {
+        // Asked again under the lock: the user may have ended this run since the caller checked.
+        if (isDone(run)) return@exclusively
         val now = clock.read()
         val current = dao.active()
         if (current != null) {

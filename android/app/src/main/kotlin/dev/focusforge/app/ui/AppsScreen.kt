@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -36,7 +36,7 @@ import dev.focusforge.core.ShortVideos
 import dev.focusforge.core.StudyMode
 
 @Composable
-fun AppsScreen(model: MainViewModel) {
+fun AppsScreen(model: MainViewModel, onGoToStrict: () -> Unit) {
     val apps by model.apps.collectAsStateWithLifecycle()
     val settings by model.modeSettings.collectAsStateWithLifecycle()
     val session by model.session.collectAsStateWithLifecycle()
@@ -48,16 +48,26 @@ fun AppsScreen(model: MainViewModel) {
         else -> "Normal Mode is on, so nothing here is blocked right now. Change the mode on the Focus tab."
     }
     ListScreen("Apps", now) {
-        item { Muted("Tick an app to block it in Strict sessions. Its Discipline rule is shown under its name.") }
+        item {
+            Panel(Modifier.padding(bottom = 16.dp), MaterialTheme.colorScheme.primaryContainer) {
+                Text(
+                    if (settings.selected.isEmpty()) "Tick the apps you want blocked in a Strict session."
+                    else "${count(settings.selected.size, "app")} ticked. Blocking begins when a Strict session starts.",
+                )
+                if (session == null && settings.selected.isNotEmpty()) {
+                    Button(onClick = onGoToStrict) { Text("Set up a Strict session") }
+                }
+            }
+        }
         // Reels and Shorts first, because Discipline treats them specially without a tick.
-        items(
+        groupedItems(
             apps.orEmpty().sortedByDescending { it.packageName in ShortVideos.PLAYER_VIEWS },
             key = { it.packageName },
         ) { app ->
             val selected = app.packageName in settings.selected
             val rule = settings.rule(app.packageName, app.isGame)
             Row(
-                Modifier.fillMaxWidth().clickable { editing = app }.padding(vertical = 6.dp),
+                Modifier.fillMaxWidth().clickable { editing = app }.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

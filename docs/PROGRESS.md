@@ -14,8 +14,9 @@ Written: permission setup, app picker, today's screen time, persistent timer, bl
 automatic expiry, recovery after a restart, history.
 
 Tested automatically with simulated Android. On the S24, the owner reports that version 0.2.0 installed,
-showed screen time and blocked BGMI in a 2-minute Strict session on 28 December 2026. The 15-minute
-offline checks and the restart are still open in [S24-CHECKLIST.md](S24-CHECKLIST.md).
+showed screen time and blocked BGMI in a 2-minute Strict session on 28 December 2026. The owner then
+reported the [S24 checks](S24-CHECKLIST.md) as passed, including blocking after a restart. Android and
+app versions were not noted.
 
 ### Decisions
 
@@ -33,7 +34,7 @@ offline checks and the restart are still open in [S24-CHECKLIST.md](S24-CHECKLIS
 ## Step 3: study tools
 
 Written and tested with simulated Android: tracks and topics, session reviews, revisions, goals and
-streaks, a question bank and mock interviews. Schedules and Pomodoro are still to come.
+streaks, a question bank and mock interviews. Pomodoro is still to come.
 
 - A day counts towards the streak when it reaches the daily target.
 - Confidence of 1 or 2 brings a topic back the next day and starts its revisions again.
@@ -48,8 +49,20 @@ streaks, a question bank and mock interviews. Schedules and Pomodoro are still t
 - Reels and Shorts are found by the names Instagram and YouTube give their players, then left with
   Back. This needs permission to read window content. It is used only in Discipline Mode and only in
   those two apps. An app update can break it; blocking the whole app is the fallback.
-- **Reels and Shorts detection has not been tried on a phone yet.**
+- The owner reports that on the S24 messages and videos open while Reels and Shorts are blocked.
+
+### Routines
+
+Written and tested with simulated Android, not yet on the phone.
+
+- A routine is only a start signal. Its session has its own end, so editing or deleting the routine
+  cannot shorten a Strict session.
+- When two overlap, the stricter one runs and the other carries on afterwards. A Strict session started
+  by hand runs to its end first.
+- A run that was ended early or has finished does not start again that day.
+- After a restart, routines are checked once the phone has been unlocked.
+- Routine time counts as study time.
 
 ## Next
 
-Follow [TASKS.md](TASKS.md). The S24 test comes first, then task 10.
+Follow [TASKS.md](TASKS.md). Next is a day with a routine on (task 12), then task 10.

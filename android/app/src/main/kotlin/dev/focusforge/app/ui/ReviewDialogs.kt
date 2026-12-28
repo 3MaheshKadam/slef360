@@ -3,6 +3,8 @@ package dev.focusforge.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -86,7 +88,7 @@ fun RevisionDialog(topic: TopicRow, onSave: (confidence: Int) -> Unit, onDismiss
                     style = MaterialTheme.typography.titleMedium,
                 )
                 if (showNotes) TopicDetails(topic, showQuestion = false)
-                else TextButton(onClick = { showNotes = true }) { Text("Show my notes") }
+                else InlineAction("Show my notes") { showNotes = true }
                 ConfidencePicker(confidence) { confidence = it }
             }
         },
@@ -106,8 +108,8 @@ fun ConfidencePicker(
     Column {
         Text("How confident are you?")
         Muted(hint)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (1..5).forEach { FilterChip(value == it, { onChange(it) }, { Text("$it") }) }
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (1..5).forEach { Choice("$it", value == it, Modifier.weight(1f)) { onChange(it) } }
         }
     }
 }

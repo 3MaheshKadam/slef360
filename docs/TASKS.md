@@ -11,8 +11,8 @@ Work from the top. **You** marks a task only the owner can do.
 ## Now: prove the blocker
 
 - [x] 3. **You:** install the APK and run a 2-minute session
-- [ ] 4. **You:** run the [S24 checklist](S24-CHECKLIST.md) and note what fails, with versions
-- [ ] 5. Fix everything that failed, in one go, then **you** run the failed checks again
+- [x] 4. **You:** run the [S24 checklist](S24-CHECKLIST.md) and note what fails
+- [x] 5. Fix everything that failed (nothing was reported)
 
 ## Step 3: study tools and schedules
 
@@ -26,14 +26,14 @@ Study records
 Sessions and schedules
 
 - [ ] 10. Stopwatch and Pomodoro sessions, with breaks
-- [ ] 11. Recurring schedules that start by themselves; Strict wins when two overlap
-- [ ] 12. **You:** leave a schedule on for one day, including a restart
+- [x] 11. Routines that start by themselves; Strict wins when two overlap
+- [ ] 12. **You:** leave a routine on for one day, including a restart
 
 Selective blocking
 
 - [x] 13. Discipline Mode with daily time limits for games
 - [x] 14. Block Reels and Shorts only, with whole-app blocking as the fallback
-- [ ] 15. **You:** test messages against Reels, and videos against Shorts
+- [x] 15. **You:** test messages against Reels, and videos against Shorts
 
 Interview practice and reports
 

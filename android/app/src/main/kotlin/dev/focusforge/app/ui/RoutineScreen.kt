@@ -18,8 +18,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -80,15 +80,14 @@ fun RoutineScreen(model: RoutineViewModel, tracks: List<TrackWithTopics>, hasStr
         ListScreen("Routines", note) {
             if (!hasStrictApps && routines.any { it.isOn && it.mode == StudyMode.STRICT }) {
                 item {
-                    Text(
-                        "No apps are ticked in the Apps tab, so Strict routines will not block anything.",
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    Panel(Modifier.padding(bottom = 16.dp), MaterialTheme.colorScheme.errorContainer) {
+                        Text("Tick at least one app in the Apps tab. Until then, Strict routines block nothing.")
+                    }
                 }
             }
-            items(routines, key = { it.id }) { routine ->
+            groupedItems(routines, key = { it.id }) { routine ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { editing = routine }.padding(vertical = 12.dp),
+                    Modifier.fillMaxWidth().clickable { editing = routine }.padding(horizontal = 20.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -105,15 +104,21 @@ fun RoutineScreen(model: RoutineViewModel, tracks: List<TrackWithTopics>, hasStr
                 }
             }
             item {
-                Button(onClick = { editing = RoutineViewModel.newRoutine() }, Modifier.padding(top = 12.dp)) {
+                Button(
+                    onClick = { editing = RoutineViewModel.newRoutine() },
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp),
+                ) {
                     Text("Add routine")
                 }
             }
             if (routines.isEmpty()) {
                 item {
-                    TextButton(onClick = model::addPlannedDay) { Text("Add the study day from my plan") }
-                    RoutineViewModel.PLANNED_DAY.forEach {
-                        Muted("${timeOfDay(it.startMinute)} to ${timeOfDay(it.endMinute)}, ${it.name}, Strict")
+                    Panel(Modifier.padding(top = 16.dp)) {
+                        Text("The study day from your plan", style = MaterialTheme.typography.titleMedium)
+                        RoutineViewModel.PLANNED_DAY.forEach {
+                            Muted("${timeOfDay(it.startMinute)} to ${timeOfDay(it.endMinute)}, ${it.name}, Strict")
+                        }
+                        InlineAction("Add these three routines", model::addPlannedDay)
                     }
                 }
             }
@@ -156,66 +161,73 @@ private fun RoutineEditor(
     BackHandler(onBack = onClose)
 
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(if (isNew) "New routine" else "Edit routine", style = MaterialTheme.typography.headlineMedium)
-        Field("Name", draft.name, singleLine = true) { draft = draft.copy(name = it.take(80), topicId = null) }
-        if (tracks.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                tracks.forEach { (track, _) ->
-                    FilterChip(
-                        draft.name == track.name,
-                        { draft = draft.copy(name = track.name, topicId = null) },
-                        { Text(track.name) },
-                    )
+        Text(
+            if (isNew) "New routine" else "Edit routine",
+            Modifier.padding(horizontal = 4.dp),
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Panel {
+            Field("Name", draft.name, singleLine = true) { draft = draft.copy(name = it.take(80), topicId = null) }
+            if (tracks.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    tracks.forEach { (track, _) ->
+                        FilterChip(
+                            draft.name == track.name,
+                            { draft = draft.copy(name = track.name, topicId = null) },
+                            { Text(track.name) },
+                        )
+                    }
                 }
             }
-        }
-        if (tracks.any { it.topics.isNotEmpty() }) {
-            TextButton(onClick = { choosingTopic = true }) { Text("Choose from your topics") }
-        }
-
-        Text("Days", style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DayOfWeek.entries.forEach { day ->
-                val included = day in draft.days
-                FilterChip(included, { draft = draft.withDay(day, !included) }, { Text(day.short()) })
+            if (tracks.any { it.topics.isNotEmpty() }) {
+                InlineAction("Choose from your topics") { choosingTopic = true }
             }
         }
+        Panel {
+            Text("Days", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                DayOfWeek.entries.forEach { day ->
+                    val included = day in draft.days
+                    Choice(day.short(), included, Modifier.weight(1f)) { draft = draft.withDay(day, !included) }
+                }
+            }
 
-        Text("Time", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TimeButton("Starts", draft.startMinute) { draft = draft.copy(startMinute = it) }
-            TimeButton("Ends", draft.endMinute) { draft = draft.copy(endMinute = it) }
-        }
-        if (draft.endMinute == draft.startMinute) {
-            Text("Choose an end that differs from the start.", color = MaterialTheme.colorScheme.error)
-        } else {
-            val minutes = (draft.endMinute - draft.startMinute).mod(24 * 60)
-            val nextDay = if (draft.endMinute < draft.startMinute) ", ending the next day" else ""
-            Muted(duration(minutes * 60_000L) + nextDay)
-        }
-
-        Text("Mode", style = MaterialTheme.typography.titleMedium)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            StudyMode.entries.forEachIndexed { index, mode ->
-                SegmentedButton(
-                    selected = draft.mode == mode,
-                    onClick = { draft = draft.copy(mode = mode) },
-                    shape = SegmentedButtonDefaults.itemShape(index, StudyMode.entries.size),
-                    icon = {},
-                ) { Text(mode.label, maxLines = 1) }
+            Text("Time", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TimeButton("Starts", draft.startMinute, Modifier.weight(1f)) { draft = draft.copy(startMinute = it) }
+                TimeButton("Ends", draft.endMinute, Modifier.weight(1f)) { draft = draft.copy(endMinute = it) }
+            }
+            if (draft.endMinute == draft.startMinute) {
+                Text("Choose an end that differs from the start.", color = MaterialTheme.colorScheme.error)
+            } else {
+                val minutes = (draft.endMinute - draft.startMinute).mod(24 * 60)
+                val nextDay = if (draft.endMinute < draft.startMinute) ", ending the next day" else ""
+                Muted(duration(minutes * 60_000L) + nextDay)
             }
         }
-        Muted(
-            when (draft.mode) {
-                StudyMode.NORMAL -> "Times your study and blocks nothing."
-                StudyMode.DISCIPLINE -> "Uses each app's Discipline rule. You can end it early."
-                StudyMode.STRICT -> "Blocks every ticked app until the end. You cannot end it early."
-            },
-        )
-
+        Panel {
+            Text("Mode", style = MaterialTheme.typography.titleMedium)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                StudyMode.entries.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = draft.mode == mode,
+                        onClick = { draft = draft.copy(mode = mode) },
+                        shape = SegmentedButtonDefaults.itemShape(index, StudyMode.entries.size),
+                        icon = {},
+                    ) { Text(mode.label, maxLines = 1) }
+                }
+            }
+            Muted(
+                when (draft.mode) {
+                    StudyMode.NORMAL -> "Times your study and blocks nothing."
+                    StudyMode.DISCIPLINE -> "Uses each app's Discipline rule. You can end it early."
+                    StudyMode.STRICT -> "Blocks every ticked app until the end. You cannot end it early."
+                },
+            )
+        }
         Button(
             onClick = { onSave(draft) },
             enabled = draft.name.isNotBlank() && draft.dayBits != 0 && draft.startMinute != draft.endMinute,
@@ -238,9 +250,14 @@ private fun RoutineEditor(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeButton(label: String, minute: Int, onChange: (Int) -> Unit) {
+private fun TimeButton(label: String, minute: Int, modifier: Modifier = Modifier, onChange: (Int) -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { picking = true }) { Text("$label ${timeOfDay(minute)}") }
+    FilledTonalButton(onClick = { picking = true }, modifier, shape = MaterialTheme.shapes.medium) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            Text(timeOfDay(minute), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        }
+    }
     if (!picking) return
     val state = rememberTimePickerState(minute / 60, minute % 60)
     AlertDialog(

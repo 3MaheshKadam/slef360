@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,13 +28,13 @@ fun UsageScreen(model: MainViewModel) {
     val usage = report
     val note = when {
         usage == null -> "Adding up today's screen time"
-        !usage.hasAccess -> "Turn on Usage Access from the Focus tab to see screen time."
+        !usage.hasAccess -> "Allow screen time on the Focus tab to see it here."
         usage.apps.isEmpty() -> "Nothing recorded yet today."
         else -> "${duration(usage.apps.sumOf { it.durationMs })} since midnight"
     }
     ListScreen("Screen time today", note) {
-        items(usage?.apps.orEmpty(), key = { it.packageName }) { app ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        groupedItems(usage?.apps.orEmpty(), key = { it.packageName }) { app ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Text(app.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Text(duration(app.durationMs))
             }
@@ -50,9 +49,9 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
     val note = if (history.isEmpty()) "Finished sessions will appear here."
     else "${count(history.size, "session")}. Tap one to review it."
     ListScreen("History", note) {
-        items(history, key = { it.session.id }) { finished ->
+        groupedItems(history, key = { it.session.id }) { finished ->
             val (session, attempts, review) = finished
-            Column(Modifier.fillMaxWidth().clickable { reviewing = finished }.padding(vertical = 12.dp)) {
+            Column(Modifier.fillMaxWidth().clickable { reviewing = finished }.padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Text(session.topic, style = MaterialTheme.typography.bodyLarge)
                 val length = duration(session.durationMs)
                 val ending = when (session.status) {
@@ -76,10 +75,12 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
 
 @Composable
 fun ListScreen(title: String, note: String, content: LazyListScope.() -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp)) {
         item {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
-            Muted(note, Modifier.padding(top = 4.dp, bottom = 12.dp))
+            Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 16.dp)) {
+                Text(title, style = MaterialTheme.typography.headlineMedium)
+                Muted(note, Modifier.padding(top = 4.dp))
+            }
         }
         content()
     }

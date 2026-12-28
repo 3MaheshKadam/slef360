@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -76,17 +75,15 @@ fun InterviewScreen(model: InterviewViewModel, tracks: List<TrackRow>) {
                 Button(
                     onClick = { model.start(shown, INTERVIEW_LENGTH) },
                     enabled = shown.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(56.dp),
                 ) { Text("Start mock interview") }
-                TextButton(
-                    onClick = {
-                        editing = QuestionRow(UUID.randomUUID().toString(), trackId ?: tracks.first().id, "")
-                    },
-                ) { Text("Add question") }
+                InlineAction("Add question") {
+                    editing = QuestionRow(UUID.randomUUID().toString(), trackId ?: tracks.first().id, "")
+                }
             }
         }
-        items(shown, key = { it.id }) { question ->
-            Column(Modifier.fillMaxWidth().clickable { editing = question }.padding(vertical = 12.dp)) {
+        groupedItems(shown, key = { it.id }) { question ->
+            Column(Modifier.fillMaxWidth().clickable { editing = question }.padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Text(question.text, style = MaterialTheme.typography.bodyLarge)
                 if (question.isWeak) Text("Weak", color = MaterialTheme.colorScheme.error)
             }
@@ -99,8 +96,8 @@ fun InterviewScreen(model: InterviewViewModel, tracks: List<TrackRow>) {
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
-            items(interviews, key = { "interview-${it.id}" }) {
-                Column(Modifier.padding(vertical = 8.dp)) {
+            groupedItems(interviews, key = { "interview-${it.id}" }) {
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
                     Text("Confident on ${it.confident} of ${it.asked}")
                     Muted("${dayAndTime(it.startedAtMs)}, ${duration(it.durationMs)}")
                 }
@@ -113,7 +110,7 @@ fun InterviewScreen(model: InterviewViewModel, tracks: List<TrackRow>) {
 private fun MockInterview(interview: RunningInterview, onRate: (Int) -> Unit, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val question = interview.current
@@ -133,8 +130,10 @@ private fun MockInterview(interview: RunningInterview, onRate: (Int) -> Unit, on
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text("Compare with my answer") }
         } else {
-            Text(question.answer.ifBlank { "You have not written an answer yet." })
-            ConfidencePicker(value = 0, hint = "1 or 2 marks the question as weak.", onChange = onRate)
+            Panel {
+                Text(question.answer.ifBlank { "You have not written an answer yet." })
+                ConfidencePicker(value = 0, hint = "1 or 2 marks the question as weak.", onChange = onRate)
+            }
         }
         TextButton(onClick = onClose) { Text("Stop interview") }
     }
@@ -154,15 +153,21 @@ private fun QuestionEditor(
     var trackId by rememberSaveable(question.id) { mutableStateOf(question.trackId) }
     BackHandler(onBack = onClose)
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(if (isNew) "New question" else "Edit question", style = MaterialTheme.typography.headlineMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            tracks.forEach { FilterChip(trackId == it.id, { trackId = it.id }, { Text(it.name) }) }
+        Text(
+            if (isNew) "New question" else "Edit question",
+            Modifier.padding(horizontal = 4.dp),
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Panel {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                tracks.forEach { FilterChip(trackId == it.id, { trackId = it.id }, { Text(it.name) }) }
+            }
+            Field("Question", text) { text = it }
+            Field("Your answer", answer) { answer = it }
         }
-        Field("Question", text) { text = it }
-        Field("Your answer", answer) { answer = it }
         Button(
             onClick = { onSave(question.copy(text = text.trim(), answer = answer.trim(), trackId = trackId)) },
             enabled = text.isNotBlank(),

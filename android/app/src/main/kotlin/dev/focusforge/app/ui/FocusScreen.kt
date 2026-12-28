@@ -1,20 +1,24 @@
 package dev.focusforge.app.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,7 +28,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.focusforge.app.data.SessionRow
@@ -32,7 +38,14 @@ import dev.focusforge.app.data.TrackWithTopics
 import dev.focusforge.core.StudyMode
 
 @Composable
-fun FocusScreen(model: MainViewModel, study: StudyViewModel, routines: RoutineViewModel, onChooseApps: () -> Unit) {
+fun FocusScreen(
+    model: MainViewModel,
+    study: StudyViewModel,
+    routines: RoutineViewModel,
+    strictChosen: Boolean,
+    onChooseStrict: (Boolean) -> Unit,
+    onChooseApps: () -> Unit,
+) {
     val session by model.session.collectAsStateWithLifecycle()
     val remaining by model.remainingMs.collectAsStateWithLifecycle()
     val attempts by model.attempts.collectAsStateWithLifecycle()
@@ -40,79 +53,90 @@ fun FocusScreen(model: MainViewModel, study: StudyViewModel, routines: RoutineVi
     val selected by model.selected.collectAsStateWithLifecycle()
     val modeSettings by model.modeSettings.collectAsStateWithLifecycle()
     val allRoutines by routines.routines.collectAsStateWithLifecycle()
-    var strictChosen by rememberSaveable { mutableStateOf(false) }
-    val mode = if (strictChosen) StudyMode.STRICT else modeSettings.everyday
     val tracks by study.tracks.collectAsStateWithLifecycle()
+    val mode = if (strictChosen) StudyMode.STRICT else modeSettings.everyday
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        val running = session
-        PermissionCards(permissions, sessionRunning = running != null)
-        if (running != null) {
-            RunningSession(running, remaining ?: 0, attempts, onEnd = model::endEarly)
-            tracks.orEmpty().flatMap { it.topics }.find { it.id == running.topicId }?.let { TopicDetails(it) }
-        } else {
-            ModePicker(mode) {
-                strictChosen = it == StudyMode.STRICT
-                if (it != StudyMode.STRICT) model.setEverydayMode(it)
+        SetupPanel(permissions, sessionRunning = session != null)
+        Crossfade(session, label = "session") { running ->
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (running != null) {
+                    RunningSession(running, remaining ?: 0, attempts, onEnd = model::endEarly)
+                    tracks.orEmpty().flatMap { it.topics }.find { it.id == running.topicId }?.let {
+                        if (it.hasDetails) Panel { TopicDetails(it) }
+                    }
+                } else {
+                    Panel(Modifier.animateContentSize()) {
+                        ModePicker(mode) {
+                            onChooseStrict(it == StudyMode.STRICT)
+                            if (it != StudyMode.STRICT) model.setEverydayMode(it)
+                        }
+                        NewSession(
+                            mode = mode,
+                            blockerReady = permissions.accessibilityOn && permissions.blockerRunning,
+                            selectedCount = selected?.size,
+                            tracks = tracks.orEmpty(),
+                            onChooseApps = onChooseApps,
+                            onStart = { topic, topicId, minutes -> model.start(mode, topic, topicId, minutes) },
+                        )
+                    }
+                    Panel {
+                        TodayPanel(study)
+                        routines.nextLabel(allRoutines.orEmpty())?.let { Text("Next routine: $it") }
+                    }
+                }
             }
-            if (mode == StudyMode.DISCIPLINE && !(permissions.accessibilityOn && permissions.blockerRunning)) {
-                Text(
-                    "Nothing is blocked yet, because the app blocker is off. Turn it on above.",
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            if (mode == StudyMode.DISCIPLINE && !permissions.usageAccess) {
-                Text(
-                    "Daily limits need Usage Access. Turn it on above.",
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            routines.nextLabel(allRoutines.orEmpty())?.let { Text("Next routine: $it") }
-            TodayPanel(study)
-            NewSession(
-                mode = mode,
-                blockerReady = permissions.accessibilityOn && permissions.blockerRunning,
-                selectedCount = selected?.size,
-                tracks = tracks.orEmpty(),
-                onChooseApps = onChooseApps,
-                onStart = { topic, topicId, minutes -> model.start(mode, topic, topicId, minutes) },
-            )
         }
     }
 }
 
 @Composable
 private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int, onEnd: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(session.topic, style = MaterialTheme.typography.headlineMedium)
-        if (session.routineId != null) Muted("Started by your routine")
-        Text(countdown(remainingMs), style = TimerStyle)
-        Text(
-            "Ends at ${clockTime(System.currentTimeMillis() + remainingMs)}",
-            style = MaterialTheme.typography.titleMedium,
-        )
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(session.topic, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Muted("${session.mode.label} Mode" + if (session.routineId != null) ", started by your routine" else "")
+        Box(
+            Modifier.padding(vertical = 12.dp).widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator(
+                progress = { remainingMs / session.timer.plannedMs.toFloat() },
+                modifier = Modifier.fillMaxSize(),
+                strokeWidth = 8.dp,
+                trackColor = MaterialTheme.colorScheme.secondaryContainer,
+                gapSize = 0.dp,
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    countdown(remainingMs),
+                    style = if (remainingMs > 3_599_000) LongTimerStyle else TimerStyle,
+                    maxLines = 1,
+                )
+                Text("Ends at ${clockTime(System.currentTimeMillis() + remainingMs)}")
+            }
+        }
         Text(
             when (session.mode) {
                 StudyMode.NORMAL -> "Study timer only. It blocks nothing by itself."
-                StudyMode.DISCIPLINE ->
-                    "Discipline Mode. ${count(attempts, "distraction attempt")} so far."
+                StudyMode.DISCIPLINE -> "${count(attempts, "distraction attempt")} so far."
                 StudyMode.STRICT ->
-                    "Strict Mode. ${count(session.blockedPackages.size, "app")} blocked, " +
-                        "${count(attempts, "distraction attempt")} so far. There is no end button. " +
+                    "${count(session.blockedPackages.size, "app")} blocked, " +
+                        "${count(attempts, "distraction attempt")} so far.\n" +
                         "Calls and phone settings still work."
             },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
-        if (session.mode.canEndInApp) {
-            OutlinedButton(onClick = onEnd) { Text("End session") }
-        }
+        if (session.mode.canEndInApp) FilledTonalButton(onClick = onEnd) { Text("End session") }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NewSession(
     mode: StudyMode,
@@ -128,7 +152,17 @@ private fun NewSession(
     var minutes by rememberSaveable { mutableIntStateOf(15) }
     var confirming by rememberSaveable { mutableStateOf(false) }
 
-    Text("Start a session", style = MaterialTheme.typography.headlineMedium)
+    if (mode != StudyMode.NORMAL) {
+        InlineAction(
+            when {
+                mode == StudyMode.DISCIPLINE -> "Change apps and limits"
+                selectedCount == null -> "Loading apps"
+                selectedCount == 0 -> "Choose apps to block"
+                else -> "${count(selectedCount, "app")} will be blocked. Change"
+            },
+            onChooseApps,
+        )
+    }
     OutlinedTextField(
         value = topic,
         onValueChange = {
@@ -136,32 +170,17 @@ private fun NewSession(
             topicId = null
         },
         label = { Text("What will you study?") },
-        placeholder = { Text("Hybrid retrieval") },
         singleLine = true,
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     )
     if (tracks.any { it.topics.isNotEmpty() }) {
-        TextButton(onClick = { choosing = true }) { Text("Choose from your topics") }
+        InlineAction("Choose from your topics") { choosing = true }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(2, 15, 25, 60).forEach {
-            FilterChip(
-                selected = minutes == it,
-                onClick = { minutes = it },
-                label = { Text("$it min") },
-            )
+            Choice("$it min", minutes == it, Modifier.weight(1f)) { minutes = it }
         }
-    }
-    if (mode != StudyMode.NORMAL) TextButton(onClick = onChooseApps) {
-        Text(
-            when (selectedCount) {
-                null -> "Loading apps"
-                0 -> if (mode == StudyMode.STRICT) "Choose apps to block" else "Choose apps and limits"
-                else ->
-                    if (mode == StudyMode.STRICT) "${count(selectedCount, "app")} will be blocked. Change"
-                    else "Change apps and limits"
-            },
-        )
     }
     Button(
         onClick = { if (mode == StudyMode.STRICT) confirming = true else onStart(topic, topicId, minutes) },

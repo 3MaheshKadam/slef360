@@ -61,11 +61,11 @@ class MainViewModel @Inject constructor(
         .flatMapLatest { if (it == null) flowOf(0) else sessions.attempts(it.id) }
         .whileVisible(0)
 
-    private val granted = MutableStateFlow(Permissions())
+    private val granted = MutableStateFlow(readPermissions())
     val permissions: StateFlow<Permissions> =
         combine(granted, FocusAccessibilityService.running) { granted, running ->
             granted.copy(blockerRunning = running)
-        }.whileVisible(Permissions())
+        }.whileVisible(granted.value.copy(blockerRunning = FocusAccessibilityService.running.value))
 
     val modeSettings: StateFlow<ModeSettings> = modes.settings
 
@@ -80,11 +80,7 @@ class MainViewModel @Inject constructor(
 
     /** Permissions, apps and usage all change outside this app, so read them on every return to it. */
     fun refresh() {
-        granted.value = Permissions(
-            accessibilityOn = accessibilityOn(),
-            usageAccess = usageReader.hasAccess(),
-            notifications = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
-        )
+        granted.value = readPermissions()
         viewModelScope.launch { routines.sync() }
         viewModelScope.launch { apps.value = installedApps.blockable() }
         viewModelScope.launch { usage.value = UsageReport(usageReader.hasAccess(), usageReader.today()) }
@@ -112,6 +108,12 @@ class MainViewModel @Inject constructor(
     fun endEarly() {
         viewModelScope.launch { sessions.endEarly() }
     }
+
+    private fun readPermissions() = Permissions(
+        accessibilityOn = accessibilityOn(),
+        usageAccess = usageReader.hasAccess(),
+        notifications = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
+    )
 
     private fun accessibilityOn(): Boolean =
         context.getSystemService(AccessibilityManager::class.java)

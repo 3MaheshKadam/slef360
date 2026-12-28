@@ -14,12 +14,12 @@ Android version: ____  One UI: ____  Instagram: ____  YouTube: ____  Game and ve
    - On the computer: download Google's
      [Platform Tools](https://developer.android.com/tools/releases/platform-tools) and unzip them.
      Put the APK in that folder and open a terminal there.
-   - Connect the phone, accept the prompt on it, and run `.\adb install -r focusforge-0.3.0.apk`
+   - Connect the phone, accept the prompt on it, and run `.\adb install -r focusforge-0.4.0.apk`
      (`./adb` on Mac or Linux). `-r` keeps your data when a newer build replaces an older one.
    - Turn Auto Blocker back on and USB debugging off when you are done.
-2. Open FocusForge and tap **Open Accessibility**. Find FocusForge under installed apps and turn it on.
-   If the switch is greyed out, tap **Open App info**, the three dots, then **Allow restricted settings**.
-3. Allow Usage Access and notifications.
+2. Open FocusForge and tap **Turn on app blocker**. Find FocusForge under installed apps and turn it on.
+   If the switch is greyed out, tap **The switch is greyed out** and follow the steps.
+3. Follow **Finish setting up** on the Focus tab until it disappears: screen time, then notifications.
 4. In the Apps tab, choose Instagram, YouTube and one game.
 5. Run a 2-minute session first, then the 15-minute one.
 
@@ -31,7 +31,7 @@ Android version: ____  One UI: ____  Instagram: ____  YouTube: ____  Game and ve
 | 2 | Open Instagram, YouTube and the game, once each | Blocking screen each time; 3 attempts | |
 | 3 | Open a study app and the phone dialler | Both open | |
 | 4 | Lock for a minute, then unlock | Same end time | |
-| 5 | Wait for the end, then open Instagram | It opens; one row in History | |
+| 5 | Wait for the end, then open Instagram | It opens; one row under Progress, Sessions | |
 | 6 | Start again and restart the phone. Unlock it | The timer continues and blocking works | |
 | 7 | Turn FocusForge off in Accessibility during a session | A red warning in the app | |
 | 8 | Start YouTube in a floating window, then start a session | Note what happens | |
@@ -51,6 +51,15 @@ Choose Discipline on the Focus tab. No session is needed.
 
 If 10 or 12 fails, note the app's version. Until it is fixed, tap the app in the Apps tab and choose
 **Block the whole app**.
+
+## Routines
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| 15 | Add a 5-minute Discipline routine starting in 2 minutes. Lock the phone | A notification at the start time | |
+| 16 | End it from the Focus tab | It does not start again | |
+| 17 | Add a 10-minute Strict routine starting in 2 minutes, then restart the phone and unlock it | The ticked apps are blocked until its end | |
+| 18 | Leave a routine on for a day | It starts and ends on time | |
 
 ## Later
 

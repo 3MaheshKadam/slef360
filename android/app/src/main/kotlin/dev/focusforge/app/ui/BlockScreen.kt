@@ -79,7 +79,7 @@ fun DisciplineBlockScreen(
             Button(onClick = onGoHome, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Text("Go to home screen")
             }
-            TextButton(onClick = onOpenFocusForge) { Text("Open FocusForge") }
+            TextButton(onOpenFocusForge, Modifier.fillMaxWidth()) { Text("Open FocusForge") }
         }
     }
 }

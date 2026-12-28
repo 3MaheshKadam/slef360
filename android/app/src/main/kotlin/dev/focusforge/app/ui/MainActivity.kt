@@ -6,10 +6,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -63,16 +67,23 @@ private fun App(
     routines: RoutineViewModel,
 ) {
     val tracks by study.tracks.collectAsStateWithLifecycle()
+    var strictChosen by rememberSaveable { mutableStateOf(false) }
+    val permissions by model.permissions.collectAsStateWithLifecycle()
     val settings by model.modeSettings.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Page.FOCUS) }
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
                 Page.entries.forEach {
                     NavigationBarItem(
                         selected = tab == it,
                         onClick = { tab = it },
-                        icon = { Icon(painterResource(it.icon), contentDescription = null) },
+                        icon = {
+                            // A dot until setup is finished, visible from every page.
+                            BadgedBox(badge = { if (it == Page.FOCUS && !permissions.isSetUp) Badge() }) {
+                                Icon(painterResource(it.icon), contentDescription = null)
+                            }
+                        },
                         label = { Text(it.label) },
                     )
                 }
@@ -80,15 +91,22 @@ private fun App(
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            when (tab) {
-                Page.FOCUS -> FocusScreen(model, study, routines, onChooseApps = { tab = Page.APPS })
-                Page.ROUTINES -> RoutineScreen(routines, tracks.orEmpty(), settings.selected.isNotEmpty())
-                Page.STUDY -> TwoTabs(
-                    "Topics", { StudyScreen(study) },
-                    "Questions", { InterviewScreen(interviews, tracks.orEmpty().map { it.track }) },
-                )
-                Page.APPS -> AppsScreen(model)
-                Page.PROGRESS -> TwoTabs("Screen time", { UsageScreen(model) }, "Sessions", { HistoryScreen(model, study) })
+            Crossfade(tab, label = "page") { shown ->
+                when (shown) {
+                    Page.FOCUS -> FocusScreen(
+                        model, study, routines,
+                        strictChosen = strictChosen,
+                        onChooseStrict = { strictChosen = it },
+                        onChooseApps = { tab = Page.APPS },
+                    )
+                    Page.ROUTINES -> RoutineScreen(routines, tracks.orEmpty(), settings.selected.isNotEmpty())
+                    Page.STUDY -> TwoTabs(
+                        "Topics", { StudyScreen(study) },
+                        "Questions", { InterviewScreen(interviews, tracks.orEmpty().map { it.track }) },
+                    )
+                    Page.APPS -> AppsScreen(model, onGoToStrict = { strictChosen = true; tab = Page.FOCUS })
+                    Page.PROGRESS -> TwoTabs("Screen time", { UsageScreen(model) }, "Sessions", { HistoryScreen(model, study) })
+                }
             }
         }
     }

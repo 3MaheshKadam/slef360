@@ -1,5 +1,6 @@
 package dev.focusforge.app.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +23,7 @@ val StudyMode.label: String
 
 @Composable
 fun ModePicker(mode: StudyMode, onChange: (StudyMode) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.animateContentSize(), Arrangement.spacedBy(8.dp)) {
         Text("Mode", style = MaterialTheme.typography.titleLarge)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             StudyMode.entries.forEachIndexed { index, option ->
@@ -41,7 +42,7 @@ fun ModePicker(mode: StudyMode, onChange: (StudyMode) -> Unit) {
                     "On now, until you change it. Reels and Shorts are blocked, and ticked games have a daily " +
                         "limit. Messages and normal videos stay open."
                 StudyMode.STRICT ->
-                    "Starts when you press the button below. Every ticked app is blocked until the timer ends, " +
+                    "Starts when you press Start. Every ticked app is blocked until the timer ends, " +
                         "and you cannot stop it from this app."
             },
         )
