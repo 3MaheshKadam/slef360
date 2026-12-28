@@ -2,6 +2,12 @@
 
 A personal Android app that protects study time, with an optional web dashboard.
 
+| Choose a mode | Study | Plan the day | See the results |
+|---|---|---|---|
+| <img src="docs/screenshots/focus.png" width="200" alt="Focus tab with Discipline Mode chosen and 15 minutes selected"> | <img src="docs/screenshots/session.png" width="200" alt="Running session with a countdown and a daily game limit"> | <img src="docs/screenshots/routines.png" width="200" alt="Three daily routines that start by themselves"> | <img src="docs/screenshots/progress.png" width="200" alt="Progress tab with a screen time ring, daily bars and top apps"> |
+
+The screenshots use sample data.
+
 | Folder | What it holds |
 |---|---|
 | `android/core` | The rules: timer, what is blocked, counting attempts, screen time. Plain Kotlin, no phone needed to test. |
