@@ -72,7 +72,10 @@ data class AttemptRow(
     val atMs: Long,
 )
 
-/** A distraction stopped in Discipline Mode while no session was running. */
+/**
+ * A distraction stopped outside a session. Only version 0.5.0 wrote these, when Discipline Mode could be
+ * on without a timer. They still count in the figures.
+ */
 @Entity(tableName = "block")
 data class BlockRow(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -140,10 +143,7 @@ interface SessionDao {
     @Insert
     suspend fun insertAttempt(attempt: AttemptRow)
 
-    @Insert
-    suspend fun insertBlock(block: BlockRow)
-
-    /** When each distraction since [fromMs] was stopped, in a session or not. */
+    /** When each distraction since [fromMs] was stopped. */
     @Query("SELECT atMs FROM attempt WHERE atMs >= :fromMs UNION ALL SELECT atMs FROM block WHERE atMs >= :fromMs")
     fun observeStopped(fromMs: Long): Flow<List<Long>>
 

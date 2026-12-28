@@ -38,13 +38,13 @@ fun ProfileScreen(
 ) {
     Crossfade(open, label = "profile") { section ->
         if (section == null) {
-            ListScreen("Profile", careerGoal.ifBlank { "Your study plan and your apps." }) {
+            ListScreen("Profile", careerGoal.ifBlank { null }) {
                 groupedItems(ProfileSection.entries, key = { it.name }) {
                     OpenRow(
                         it.label,
                         when (it) {
-                            ProfileSection.STUDY -> "${count(trackCount, "track")}, with topics and interview questions"
-                            ProfileSection.APPS -> "${count(blockedCount, "app")} ticked for Strict, and Discipline limits"
+                            ProfileSection.STUDY -> count(trackCount, "track")
+                            ProfileSection.APPS -> "${count(blockedCount, "app")} ticked"
                         },
                         it.icon,
                     ) { onOpen(it) }
@@ -52,7 +52,7 @@ fun ProfileScreen(
                 item { ThemePicker(theme, onTheme) }
             }
         } else {
-            SubPage(section.label, "Back to Profile", onBack = { onOpen(null) }) { content(section) }
+            SubPage("Profile", "Back to Profile", onBack = { onOpen(null) }) { content(section) }
         }
     }
 }

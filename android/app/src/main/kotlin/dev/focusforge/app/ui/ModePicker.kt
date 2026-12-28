@@ -21,6 +21,14 @@ val StudyMode.label: String
         StudyMode.STRICT -> "Strict"
     }
 
+val StudyMode.summary: String
+    get() = when (this) {
+        StudyMode.NORMAL -> "Blocks nothing"
+        StudyMode.DISCIPLINE -> "Blocks Reels and Shorts, limits games"
+        StudyMode.STRICT -> "Blocks every ticked app"
+    }
+
+/** Only a choice. Nothing is blocked before a session starts. */
 @Composable
 fun ModePicker(mode: StudyMode, onChange: (StudyMode) -> Unit) {
     Column(Modifier.animateContentSize(), Arrangement.spacedBy(8.dp)) {
@@ -35,15 +43,6 @@ fun ModePicker(mode: StudyMode, onChange: (StudyMode) -> Unit) {
                 ) { Text(option.label, maxLines = 1) }
             }
         }
-        Muted(
-            when (mode) {
-                StudyMode.NORMAL -> "On now. Every app opens, and screen time is still counted."
-                StudyMode.DISCIPLINE ->
-                    "On until you change it. Messages and normal videos stay open. Start a timer to count study time."
-                StudyMode.STRICT ->
-                    "Starts when you press Start. Every ticked app is blocked until the timer ends, " +
-                        "and you cannot stop it from this app."
-            },
-        )
+        Muted(mode.summary)
     }
 }

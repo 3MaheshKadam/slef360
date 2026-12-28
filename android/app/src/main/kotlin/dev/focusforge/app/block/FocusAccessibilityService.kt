@@ -129,8 +129,8 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     private fun recordAttempt(app: String) {
-        val attempt = guard.newAttempt(app) ?: return
-        appScope.launch { sessions.recordAttempt(attempt.sessionId, app) }
+        val sessionId = guard.newAttempt(app) ?: return
+        appScope.launch { sessions.recordAttempt(sessionId, app) }
     }
 
     /** Covers the app once today's use reaches its limit, and stops looking when the app is left. */
@@ -163,7 +163,7 @@ class FocusAccessibilityService : AccessibilityService() {
             ShortVideoExit.Action.BACK -> performGlobalAction(GLOBAL_ACTION_BACK)
             ShortVideoExit.Action.HOME -> performGlobalAction(GLOBAL_ACTION_HOME)
         }
-        Toast.makeText(this, "${ShortVideos.name(app)} are blocked in Discipline Mode", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "${ShortVideos.name(app)} are blocked", Toast.LENGTH_SHORT).show()
         recordAttempt(app)
     }
 

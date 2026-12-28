@@ -58,17 +58,15 @@ fun SetupPanel(permissions: Permissions, shouldBlock: Boolean) {
         when {
             !permissions.accessibilityOn -> {
                 Text(
-                    "Turn on the app blocker. On the next screen open Installed apps, choose FocusForge " +
-                        "app blocker and switch it on.",
+                    "Open Installed apps, choose FocusForge app blocker and switch it on.",
                 )
                 Text(
-                    "It sees which app is in front. In Discipline Mode it also checks whether Reels or " +
-                        "Shorts is open. It never saves or sends what is on your screen.",
+                    "It checks which app is open, and for Reels or Shorts. Your screen is never saved or sent.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 StepButton("Turn on app blocker") { context.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                 if (greyedOut) {
-                    Text("Open App info, tap the three dots at the top, choose Allow restricted settings, then come back.")
+                    Text("In App info, tap the three dots, then Allow restricted settings.")
                     InlineAction("Open App info") {
                         context.open(
                             Intent(
@@ -82,18 +80,17 @@ fun SetupPanel(permissions: Permissions, shouldBlock: Boolean) {
                 }
             }
             !permissions.blockerRunning -> {
-                Text("The app blocker is switched on, but Android has not started it. Switch it off and on again.")
+                Text("Android has not started the blocker. Switch it off and on again.")
                 StepButton("Open Accessibility") { context.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
             }
             !permissions.usageAccess -> {
                 Text(
-                    "Allow screen time. On the next screen, called Usage data access, find FocusForge and " +
-                        "switch it on. Screen time and daily limits need it, and the figures stay on this phone.",
+                    "In Usage data access, find FocusForge and switch it on.",
                 )
                 StepButton("Allow screen time") { context.open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
             }
             else -> {
-                Text("Allow notifications, to see the time left and when a routine starts or a session ends.")
+                Text("See the time left, and when a routine starts.")
                 StepButton("Allow notifications") { askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
             }
         }

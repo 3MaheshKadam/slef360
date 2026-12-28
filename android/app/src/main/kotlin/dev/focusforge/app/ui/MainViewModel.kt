@@ -30,11 +30,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.ZoneId
 import javax.inject.Inject
 
 data class Permissions(
@@ -77,12 +74,6 @@ class MainViewModel @Inject constructor(
     /** Today's screen time by app. Null while loading. */
     val todayUsage: StateFlow<Map<String, Long>?> = usageReader.todayLive.whileVisible(null)
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val stoppedToday: StateFlow<Int> = granted
-        .flatMapLatest { sessions.stoppedSince(startOfToday()) }
-        .map { it.size }
-        .whileVisible(0)
-
     /** Null while loading. */
     val apps = MutableStateFlow<List<InstalledApp>?>(null)
 
@@ -95,7 +86,6 @@ class MainViewModel @Inject constructor(
     fun refresh() {
         granted.value = readPermissions()
         viewModelScope.launch { routines.sync() }
-        viewModelScope.launch { modes.startTracking() }
         viewModelScope.launch { apps.value = installedApps.blockable() }
     }
 
@@ -111,11 +101,6 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { modes.setRule(packageName, rule) }
     }
 
-    /** Normal and Discipline take effect at once. Strict only begins with a session. */
-    fun setEverydayMode(mode: StudyMode) {
-        viewModelScope.launch { modes.setEveryday(mode) }
-    }
-
     fun start(mode: StudyMode, topic: String, topicId: String?, minutes: Int) {
         val blocked = if (mode == StudyMode.STRICT) selected.value.orEmpty() else emptySet()
         if (mode == StudyMode.STRICT && blocked.isEmpty()) return
@@ -125,9 +110,6 @@ class MainViewModel @Inject constructor(
     fun endEarly() {
         viewModelScope.launch { sessions.endEarly() }
     }
-
-    private fun startOfToday(): Long =
-        LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     private fun readPermissions() = Permissions(
         accessibilityOn = accessibilityOn(),

@@ -59,8 +59,8 @@ fun InterviewScreen(model: InterviewViewModel, tracks: List<TrackRow>) {
 
     val shown = questions.filter { trackId == null || it.trackId == trackId }
     val note = when {
-        tracks.isEmpty() -> "Add a study track first. Questions belong to a track."
-        questions.isEmpty() -> "Write down questions you expect in interviews, with your own answers."
+        tracks.isEmpty() -> "Add a study track first"
+        questions.isEmpty() -> null
         else -> "${count(questions.size, "question")}, ${questions.count { it.isWeak }} weak"
     }
     ListScreen("Interview questions", note) {
@@ -116,14 +116,14 @@ private fun MockInterview(interview: RunningInterview, onRate: (Int) -> Unit, on
         val question = interview.current
         if (question == null) {
             Text("Interview finished", style = MaterialTheme.typography.headlineMedium)
-            Text("Confident on ${interview.confident} of ${interview.questions.size}. Weak questions come up first next time.")
+            Text("Confident on ${interview.confident} of ${interview.questions.size}")
             Button(onClick = onClose) { Text("Close") }
             return@Column
         }
         var showAnswer by rememberSaveable(question.id) { mutableStateOf(false) }
         Muted("Question ${interview.ratings.size + 1} of ${interview.questions.size}")
         Text(question.text, style = MaterialTheme.typography.headlineMedium)
-        Text("Answer out loud, as you would to an interviewer.")
+        Muted("Answer out loud")
         if (!showAnswer) {
             Button(
                 onClick = { showAnswer = true },
@@ -131,8 +131,8 @@ private fun MockInterview(interview: RunningInterview, onRate: (Int) -> Unit, on
             ) { Text("Compare with my answer") }
         } else {
             Panel {
-                Text(question.answer.ifBlank { "You have not written an answer yet." })
-                ConfidencePicker(value = 0, hint = "1 or 2 marks the question as weak.", onChange = onRate)
+                Text(question.answer.ifBlank { "No answer written yet" })
+                ConfidencePicker(value = 0, hint = "1 is weak, 5 is strong", onChange = onRate)
             }
         }
         TextButton(onClick = onClose) { Text("Stop interview") }

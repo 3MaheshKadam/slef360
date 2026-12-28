@@ -82,7 +82,7 @@ fun ProgressScreen(model: ProgressViewModel, onOpenSessions: () -> Unit) {
 private fun NoAccessPanel() {
     Panel {
         Text("Screen time is off", style = MaterialTheme.typography.titleLarge)
-        Text("Allow it on the Focus tab. Your last few days appear here straight away.")
+        Text("Allow it on the Focus tab.")
     }
 }
 
@@ -114,7 +114,7 @@ private fun ScreenTimePanel(usage: ScreenTime, onSetKind: (String, AppKind) -> U
             if (apps.size > TOP_APPS) {
                 InlineAction(if (showAll) "Show fewer" else "Show all ${apps.size} apps") { showAll = !showAll }
             }
-            Muted("Tap an app to call it productive or distracting.")
+            Muted("Tap an app to change its group")
         }
     }
     sorting?.let { name ->
@@ -192,7 +192,7 @@ fun FocusBars(focus: FocusTime, days: LongRange) {
         selected = null,
         goal = focus.dailyTargetMs,
     )
-    Muted("The dashed line is your goal of ${duration(focus.dailyTargetMs)} a day.")
+    Muted("Dashed line: your goal, ${duration(focus.dailyTargetMs)} a day")
 }
 
 @Composable
@@ -210,7 +210,8 @@ private fun BeforeAndSince(usage: ScreenTime, modifier: Modifier) {
         val since = usage.since
         if (since == null) {
             Text("Before FocusForge", style = MaterialTheme.typography.titleLarge)
-            Text("${shortDuration(before.of(AppKind.DISTRACTING))} a day on distracting apps. The comparison starts after 3 full days.")
+            Text("${shortDuration(before.of(AppKind.DISTRACTING))} a day on distracting apps")
+            Muted("Comparison after 3 full days")
         } else {
             Text(savedText(before, since), style = MaterialTheme.typography.titleLarge)
             BeforeAfterBars(before, since, "Since then")

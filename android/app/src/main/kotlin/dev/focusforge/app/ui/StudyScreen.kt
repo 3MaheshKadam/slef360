@@ -59,8 +59,8 @@ fun StudyScreen(model: StudyViewModel) {
     }
 
     val tracks = loaded ?: return
-    val note = if (tracks.isEmpty()) "A track is a subject, such as RAG implementation. Topics go inside it."
-    else "Choose a topic when you start a session."
+    val note = if (tracks.isEmpty()) "A track is a subject. Topics go inside it."
+    else null
     ListScreen("Study tracks", note) {
         if (tracks.isEmpty()) {
             item {

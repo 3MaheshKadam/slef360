@@ -31,7 +31,6 @@ class RoutineViewModel @Inject constructor(private val runner: RoutineRunner) : 
         viewModelScope.launch { PLANNED_DAY.forEach { runner.save(it.copy(id = newId())) } }
     }
 
-    fun wouldStartNow(routine: RoutineRow) = runner.wouldStartNow(routine)
 
     /** "Python and DSA, Tue 29 Dec, 6:00 AM", or null without routines. */
     fun nextLabel(routines: List<RoutineRow>): String? {

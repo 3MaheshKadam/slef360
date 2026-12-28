@@ -50,16 +50,11 @@ import java.util.Locale
 fun RoutineScreen(model: RoutineViewModel, tracks: List<TrackWithTopics>, hasStrictApps: Boolean) {
     val loaded by model.routines.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<RoutineRow?>(null) }
-    var confirming by remember { mutableStateOf<RoutineRow?>(null) }
     val routines = loaded ?: return
 
-    /** Asks first when saving would start something now that cannot be ended here. */
     fun save(routine: RoutineRow) {
-        if (routine.isOn && !routine.mode.canEndInApp && model.wouldStartNow(routine)) confirming = routine
-        else {
-            model.save(routine)
-            editing = null
-        }
+        model.save(routine)
+        editing = null
     }
 
     val open = editing
@@ -74,14 +69,14 @@ fun RoutineScreen(model: RoutineViewModel, tracks: List<TrackWithTopics>, hasStr
         )
     } else {
         val note = when {
-            routines.isEmpty() -> "A routine starts by itself at its time and puts your phone in its mode."
-            else -> model.nextLabel(routines)?.let { "Next: $it" } ?: "Every routine is switched off."
+            routines.isEmpty() -> "Starts a mode by itself, at the times you set"
+            else -> model.nextLabel(routines)?.let { "Next: $it" } ?: "All switched off"
         }
         ListScreen("Routines", note) {
             if (!hasStrictApps && routines.any { it.isOn && it.mode == StudyMode.STRICT }) {
                 item {
                     Panel(Modifier.padding(bottom = 16.dp), MaterialTheme.colorScheme.errorContainer) {
-                        Text("Tick at least one app under Profile, Apps. Until then, Strict routines block nothing.")
+                        Text("Strict has no apps to block. Tick some under Profile, Apps.")
                     }
                 }
             }
@@ -123,27 +118,6 @@ fun RoutineScreen(model: RoutineViewModel, tracks: List<TrackWithTopics>, hasStr
                 }
             }
         }
-    }
-
-    confirming?.let { routine ->
-        AlertDialog(
-            onDismissRequest = { confirming = null },
-            title = { Text("Start now?") },
-            text = {
-                Text(
-                    "It is already time for ${routine.name}. ${routine.mode.label} Mode starts now and runs until " +
-                        "${timeOfDay(routine.endMinute)}. You cannot end it from this app.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    model.save(routine)
-                    confirming = null
-                    editing = null
-                }) { Text("Start now") }
-            },
-            dismissButton = { TextButton(onClick = { confirming = null }) { Text("Not now") } },
-        )
     }
 }
 
@@ -220,13 +194,7 @@ private fun RoutineEditor(
                     ) { Text(mode.label, maxLines = 1) }
                 }
             }
-            Muted(
-                when (draft.mode) {
-                    StudyMode.NORMAL -> "Times your study and blocks nothing. You can end it early."
-                    StudyMode.DISCIPLINE -> "Blocks Reels and Shorts and keeps daily limits until the end. You cannot end it early."
-                    StudyMode.STRICT -> "Blocks every ticked app until the end. You cannot end it early."
-                },
-            )
+            Muted(draft.mode.summary)
         }
         Button(
             onClick = { onSave(draft) },

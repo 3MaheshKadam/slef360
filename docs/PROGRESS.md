@@ -43,11 +43,11 @@ streaks, a question bank and mock interviews. Pomodoro is still to come.
 
 ### Modes
 
-- Normal and Discipline stay on until changed. Strict only runs with a timer, so it always ends.
+- Every mode runs only during a session, started by hand or by a routine. Choosing a mode does nothing by
+  itself. All-day Discipline needs a routine.
 - Only a Normal session can be ended early in the app. This differs from the plan, which also allowed it
-  in Discipline.
-- While Discipline is on without a timer, the Focus tab shows how long it has been on, what was stopped
-  today and how much of each daily limit is used. This does not count as study time.
+  in Discipline. The app does not warn about this or ask before starting, at the owner's request.
+- Version 0.5.0 could keep Discipline on without a timer. Newer versions ignore that setting.
 - Discipline has one rule for each app: allow, daily limit, block, or block only Reels or Shorts.
   Reels and Shorts are blocked from the start, and ticked games start with 30 minutes a day.
 - Reels and Shorts are found by the names Instagram and YouTube give their players, then left with

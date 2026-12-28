@@ -59,13 +59,6 @@ class RoutineRunner(
         RoutinePlan.next(times, now, zone)?.startMs.also(alarm::set)
     }
 
-    /** True when switching this routine on would start it right away. */
-    fun wouldStartNow(routine: RoutineRow): Boolean {
-        val now = clock.read().wallMs
-        return RoutinePlan.activeAt(listOf(routine.times()), now, ZoneId.systemDefault())
-            .any { it.endMs - now >= SHORTEST_MS }
-    }
-
     suspend fun save(routine: RoutineRow) {
         dao.save(routine.copy(name = routine.name.trim()))
         sync()

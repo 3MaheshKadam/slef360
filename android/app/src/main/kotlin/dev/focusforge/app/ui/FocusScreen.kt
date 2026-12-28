@@ -14,14 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,8 +40,8 @@ fun FocusScreen(
     model: MainViewModel,
     study: StudyViewModel,
     routines: RoutineViewModel,
-    strictChosen: Boolean,
-    onChooseStrict: (Boolean) -> Unit,
+    mode: StudyMode,
+    onChooseMode: (StudyMode) -> Unit,
     onChooseApps: () -> Unit,
 ) {
     val session by model.session.collectAsStateWithLifecycle()
@@ -51,10 +49,8 @@ fun FocusScreen(
     val attempts by model.attempts.collectAsStateWithLifecycle()
     val permissions by model.permissions.collectAsStateWithLifecycle()
     val selected by model.selected.collectAsStateWithLifecycle()
-    val modeSettings by model.modeSettings.collectAsStateWithLifecycle()
     val allRoutines by routines.routines.collectAsStateWithLifecycle()
     val tracks by study.tracks.collectAsStateWithLifecycle()
-    val mode = if (strictChosen) StudyMode.STRICT else modeSettings.everyday
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
@@ -62,7 +58,7 @@ fun FocusScreen(
     ) {
         SetupPanel(
             permissions,
-            shouldBlock = session != null || modeSettings.everyday == StudyMode.DISCIPLINE,
+            shouldBlock = (session?.mode ?: StudyMode.NORMAL) != StudyMode.NORMAL,
         )
         Crossfade(session, label = "session") { running ->
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -73,12 +69,8 @@ fun FocusScreen(
                         if (it.hasDetails) Panel { TopicDetails(it) }
                     }
                 } else {
-                    if (modeSettings.everyday == StudyMode.DISCIPLINE) DisciplineStatus(model, onChooseApps)
                     Panel(Modifier.animateContentSize()) {
-                        ModePicker(mode) {
-                            onChooseStrict(it == StudyMode.STRICT)
-                            if (it != StudyMode.STRICT) model.setEverydayMode(it)
-                        }
+                        ModePicker(mode, onChooseMode)
                         NewSession(
                             mode = mode,
                             blockerReady = permissions.accessibilityOn && permissions.blockerRunning,
@@ -106,7 +98,7 @@ private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(session.topic, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-        Muted("${session.mode.label} Mode" + if (session.routineId != null) ", started by your routine" else "")
+        Muted("${session.mode.label} Mode" + if (session.routineId != null) ", from your routine" else "")
         Box(
             Modifier.padding(vertical = 12.dp).widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f),
             contentAlignment = Alignment.Center,
@@ -127,17 +119,12 @@ private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int
                 Text("Ends at ${clockTime(System.currentTimeMillis() + remainingMs)}")
             }
         }
-        Text(
-            when (session.mode) {
-                StudyMode.NORMAL -> "Study timer only. It blocks nothing by itself."
-                StudyMode.DISCIPLINE -> "${count(attempts, "distraction attempt")} so far."
-                StudyMode.STRICT ->
-                    "${count(session.blockedPackages.size, "app")} blocked, " +
-                        "${count(attempts, "distraction attempt")} so far.\n" +
-                        "Calls and phone settings still work."
-            },
-            textAlign = TextAlign.Center,
-        )
+        val stopped = "${count(attempts, "distraction")} stopped"
+        when (session.mode) {
+            StudyMode.NORMAL -> Unit
+            StudyMode.DISCIPLINE -> Text(stopped)
+            StudyMode.STRICT -> Text("${count(session.blockedPackages.size, "app")} blocked, $stopped")
+        }
         if (session.mode.canEndInApp) FilledTonalButton(onClick = onEnd) { Text("End session") }
     }
 }
@@ -155,7 +142,6 @@ private fun NewSession(
     var topicId by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var minutes by rememberSaveable { mutableIntStateOf(15) }
-    var confirming by rememberSaveable { mutableStateOf(false) }
 
     if (mode != StudyMode.NORMAL) {
         InlineAction(
@@ -163,7 +149,7 @@ private fun NewSession(
                 mode == StudyMode.DISCIPLINE -> "Change apps and limits"
                 selectedCount == null -> "Loading apps"
                 selectedCount == 0 -> "Choose apps to block"
-                else -> "${count(selectedCount, "app")} will be blocked. Change"
+                else -> "Blocks ${count(selectedCount, "app")}. Change"
             },
             onChooseApps,
         )
@@ -188,7 +174,7 @@ private fun NewSession(
         }
     }
     Button(
-        onClick = { if (!mode.canEndInApp) confirming = true else onStart(topic, topicId, minutes) },
+        onClick = { onStart(topic, topicId, minutes) },
         enabled = when (mode) {
             StudyMode.NORMAL -> true
             StudyMode.DISCIPLINE -> blockerReady
@@ -208,22 +194,6 @@ private fun NewSession(
                 choosing = false
             },
             onDismiss = { choosing = false },
-        )
-    }
-    if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text("Start $minutes minutes of ${mode.label}?") },
-            text = { Text("It runs until the timer ends and you cannot stop it here. Calls and phone settings still work.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirming = false
-                    onStart(topic, topicId, minutes)
-                }) { Text("Start session") }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text("Not now") }
-            },
         )
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.focusforge.app.R
+import dev.focusforge.core.StudyMode
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -69,7 +70,7 @@ private fun App(
     progress: ProgressViewModel,
 ) {
     val tracks by study.tracks.collectAsStateWithLifecycle()
-    var strictChosen by rememberSaveable { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableStateOf(StudyMode.NORMAL) }
     val permissions by model.permissions.collectAsStateWithLifecycle()
     val settings by model.modeSettings.collectAsStateWithLifecycle()
     val today by study.progress.collectAsStateWithLifecycle()
@@ -105,8 +106,8 @@ private fun App(
                 when (shown) {
                     Page.FOCUS -> FocusScreen(
                         model, study, routines,
-                        strictChosen = strictChosen,
-                        onChooseStrict = { strictChosen = it },
+                        mode = mode,
+                        onChooseMode = { mode = it },
                         onChooseApps = {
                             section = ProfileSection.APPS
                             tab = Page.PROFILE
@@ -132,13 +133,7 @@ private fun App(
                                 "Topics", { StudyScreen(study) },
                                 "Questions", { InterviewScreen(interviews, tracks.orEmpty().map { it.track }) },
                             )
-                            ProfileSection.APPS -> AppsScreen(
-                                model,
-                                onGoToStrict = {
-                                    strictChosen = true
-                                    tab = Page.FOCUS
-                                },
-                            )
+                            ProfileSection.APPS -> AppsScreen(model)
                         }
                     }
                 }

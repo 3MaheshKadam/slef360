@@ -118,28 +118,29 @@ class SessionFlowTest {
 
     @Test fun `attempts are stored with the session`() = runBlocking {
         startStrict()
-        sessions.recordAttempt(guard.newAttempt(INSTAGRAM)!!.sessionId, INSTAGRAM)
+        sessions.recordAttempt(guard.newAttempt(INSTAGRAM)!!, INSTAGRAM)
         assertNull(guard.newAttempt(INSTAGRAM))
         pass(15 * MINUTE)
         sessions.settle()
         assertEquals(1, sessions.history.first().single().attempts)
     }
 
-    @Test fun `discipline works without a session, and strict takes over while one runs`() = runBlocking {
+    @Test fun `discipline blocks only while its session runs`() = runBlocking {
+        modes.value = ModeSettings(rules = mapOf("game" to DisciplineRule.DailyLimit(20)))
+        assertEquals("a rule alone blocks nothing", Decision.Allow, guard.decide("game"))
         assertEquals(Decision.Allow, guard.decide(INSTAGRAM))
-        modes.value = ModeSettings(StudyMode.DISCIPLINE, rules = mapOf("game" to DisciplineRule.DailyLimit(20)))
+
+        assertTrue(sessions.start("RAG", StudyMode.DISCIPLINE, 15 * MINUTE, emptySet()))
+        awaitActive(true)
         assertEquals(Decision.WatchShortVideos, guard.decide(INSTAGRAM))
         assertEquals(Decision.AllowUntilLimit(20 * MINUTE), guard.decide("game"))
-        val attempt = guard.newAttempt(INSTAGRAM)!!
-        assertNull(attempt.sessionId)
-        sessions.recordAttempt(attempt.sessionId, INSTAGRAM)
+        sessions.recordAttempt(guard.newAttempt(INSTAGRAM)!!, INSTAGRAM)
         assertEquals(1, sessions.stoppedSince(now.wallMs).first().size)
 
-        startStrict()
-        assertEquals(STRICT_BLOCK, guard.decide(INSTAGRAM))
-        assertEquals("only what was ticked is blocked", Decision.Allow, guard.decide("game"))
         pass(15 * MINUTE)
-        assertEquals(Decision.WatchShortVideos, guard.decide(INSTAGRAM))
+        assertEquals(Decision.Allow, guard.decide(INSTAGRAM))
+        assertEquals(Decision.Allow, guard.decide("game"))
+        assertNull(guard.newAttempt(INSTAGRAM))
     }
 
     @Test fun `a discipline session runs to its end`() = runBlocking {

@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -33,32 +32,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.focusforge.app.data.InstalledApp
 import dev.focusforge.core.DisciplineRule
 import dev.focusforge.core.ShortVideos
-import dev.focusforge.core.StudyMode
 
 @Composable
-fun AppsScreen(model: MainViewModel, onGoToStrict: () -> Unit) {
+fun AppsScreen(model: MainViewModel) {
     val apps by model.apps.collectAsStateWithLifecycle()
     val settings by model.modeSettings.collectAsStateWithLifecycle()
-    val session by model.session.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<InstalledApp?>(null) }
 
-    val now = when {
-        session?.mode == StudyMode.STRICT -> "A Strict session is running. Ticks you change apply to the next one."
-        settings.everyday == StudyMode.DISCIPLINE -> "Discipline Mode is on. Tap an app's rule to change it."
-        else -> "Normal Mode is on, so nothing here is blocked right now. Change the mode on the Focus tab."
-    }
-    ListScreen("Apps to block", now) {
-        item {
-            Panel(Modifier.padding(bottom = 16.dp), MaterialTheme.colorScheme.primaryContainer) {
-                Text(
-                    if (settings.selected.isEmpty()) "Tick the apps you want blocked in a Strict session."
-                    else "${count(settings.selected.size, "app")} ticked. Blocking begins when a Strict session starts.",
-                )
-                if (session == null && settings.selected.isNotEmpty()) {
-                    Button(onClick = onGoToStrict) { Text("Set up a Strict session") }
-                }
-            }
-        }
+    ListScreen("Apps", "Tick for Strict. Tap a name for its Discipline rule.") {
         // Reels and Shorts first, because Discipline treats them specially without a tick.
         groupedItems(
             apps.orEmpty().sortedByDescending { it.packageName in ShortVideos.PLAYER_VIEWS },

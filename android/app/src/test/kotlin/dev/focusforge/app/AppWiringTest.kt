@@ -98,9 +98,9 @@ class AppWiringTest {
 
         service.appScope.launch {
             service.modes.setRule("com.instagram.android", DisciplineRule.Block)
-            service.modes.setEveryday(StudyMode.DISCIPLINE)
+            sessions.start("RAG", StudyMode.DISCIPLINE, 900_000, emptySet())
         }
-        waitFor("Discipline Mode") { service.modes.settings.value.everyday == StudyMode.DISCIPLINE }
+        waitFor("Discipline Mode") { sessions.active.value?.mode == StudyMode.DISCIPLINE }
         service.open("com.instagram.android")
         val blocked = shadowOf(app).nextStartedActivity
         assertEquals(BlockReason.DISCIPLINE.name, blocked.getStringExtra(BlockActivity.EXTRA_REASON))

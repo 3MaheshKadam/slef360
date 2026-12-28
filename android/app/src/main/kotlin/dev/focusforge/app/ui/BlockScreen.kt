@@ -42,8 +42,6 @@ fun BlockScreen(
                 }
             } else {
                 Text("Session complete", style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(8.dp))
-                Text("Your apps are open again.", style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(32.dp))
                 Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                     Text("Close")
@@ -71,10 +69,7 @@ fun DisciplineBlockScreen(
                 style = MaterialTheme.typography.headlineMedium,
             )
             Spacer(Modifier.height(8.dp))
-            Text(
-                if (isLimit) "It opens again after midnight." else "You chose to block it in Discipline Mode.",
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            if (isLimit) Text("Opens again after midnight", style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(32.dp))
             Button(onClick = onGoHome, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Text("Go to home screen")

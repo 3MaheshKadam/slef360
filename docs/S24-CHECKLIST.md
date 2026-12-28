@@ -14,7 +14,7 @@ Android version: ____  One UI: ____  Instagram: ____  YouTube: ____  Game and ve
    - On the computer: download Google's
      [Platform Tools](https://developer.android.com/tools/releases/platform-tools) and unzip them.
      Put the APK in that folder and open a terminal there.
-   - Connect the phone, accept the prompt on it, and run `.\adb install -r focusforge-0.5.0.apk`
+   - Connect the phone, accept the prompt on it, and run `.\adb install -r focusforge-0.6.0.apk`
      (`./adb` on Mac or Linux). `-r` keeps your data when a newer build replaces an older one.
    - Turn Auto Blocker back on and USB debugging off when you are done.
 2. Open FocusForge and tap **Turn on app blocker**. Find FocusForge under installed apps and turn it on.
@@ -38,7 +38,8 @@ Android version: ____  One UI: ____  Instagram: ____  YouTube: ____  Game and ve
 
 ## Discipline Mode
 
-Choose Discipline on the Focus tab. No session is needed.
+First choose Discipline on the Focus tab without pressing Start: Reels should still open. Then start a
+60-minute Discipline session.
 
 | # | Do this | Expect | Result |
 |---|---|---|---|
@@ -47,7 +48,7 @@ Choose Discipline on the Focus tab. No session is needed.
 | 11 | Play a normal YouTube video | Works | |
 | 12 | Open Shorts, from the tab and from the home page | It goes back, with a short message | |
 | 13 | In Apps, limit a game to 5 minutes and play past it | Limit screen, also when opened again | |
-| 14 | Switch to Normal | Reels, Shorts and the game open | |
+| 14 | Wait for the session to end | Reels, Shorts and the game open | |
 
 If 10 or 12 fails, note the app's version. Until it is fixed, tap the app under Profile, Apps, and choose
 **Block the whole app**.
@@ -65,7 +66,7 @@ If 10 or 12 fails, note the app's version. Until it is fixed, tap the app under 
 
 | # | Do this | Expect | Result |
 |---|---|---|---|
-| 19 | Turn Discipline on without a timer and open a reel | Focus shows a running clock and 1 distraction stopped | |
+| 19 | Open a reel during a Discipline session | Focus shows the countdown and 1 distraction stopped | |
 | 20 | Open Progress | Today's ring and bars, close to Digital Wellbeing's total | |
 | 21 | Tap an app under Top apps and change its group | The ring changes colour to match | |
 | 22 | Open a weekly report and swipe | Full-screen cards | |

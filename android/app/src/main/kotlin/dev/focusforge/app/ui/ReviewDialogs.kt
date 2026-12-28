@@ -84,7 +84,7 @@ fun RevisionDialog(topic: TopicRow, onSave: (confidence: Int) -> Unit, onDismiss
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    topic.recallQuestion.ifBlank { "Explain this topic from memory, out loud or on paper." },
+                    topic.recallQuestion.ifBlank { "Explain this topic from memory" },
                     style = MaterialTheme.typography.titleMedium,
                 )
                 if (showNotes) TopicDetails(topic, showQuestion = false)
@@ -102,7 +102,7 @@ fun RevisionDialog(topic: TopicRow, onSave: (confidence: Int) -> Unit, onDismiss
 @Composable
 fun ConfidencePicker(
     value: Int,
-    hint: String = "1 or 2 brings the topic back tomorrow. 5 means you could teach it.",
+    hint: String = "1 is weak, 5 is strong",
     onChange: (Int) -> Unit,
 ) {
     Column {

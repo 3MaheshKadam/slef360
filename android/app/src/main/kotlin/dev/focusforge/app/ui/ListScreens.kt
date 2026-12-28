@@ -25,8 +25,8 @@ import dev.focusforge.app.data.SessionStatus
 fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
     val history by model.history.collectAsStateWithLifecycle()
     var reviewing by remember { mutableStateOf<FinishedSession?>(null) }
-    val note = if (history.isEmpty()) "Finished sessions will appear here."
-    else "${count(history.size, "session")}. Tap one to review it."
+    val note = if (history.isEmpty()) "None yet"
+    else count(history.size, "session")
     ListScreen("Past sessions", note) {
         groupedItems(history, key = { it.session.id }) { finished ->
             val (session, attempts, review) = finished
@@ -35,7 +35,7 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
                 val length = duration(session.durationMs)
                 val ending = when (session.status) {
                     SessionStatus.ENDED_EARLY -> ", ended early"
-                    SessionStatus.REPLACED -> ", a stricter routine took over"
+                    SessionStatus.REPLACED -> ", replaced by a stricter routine"
                     else -> ""
                 }
                 Muted("${dayAndTime(session.startedAtMs)}, $length$ending")
@@ -53,12 +53,12 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
 }
 
 @Composable
-fun ListScreen(title: String, note: String, content: LazyListScope.() -> Unit) {
+fun ListScreen(title: String, note: String?, content: LazyListScope.() -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp)) {
         item {
             Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 16.dp)) {
                 Text(title, style = MaterialTheme.typography.headlineMedium)
-                Muted(note, Modifier.padding(top = 4.dp))
+                note?.let { Muted(it, Modifier.padding(top = 4.dp)) }
             }
         }
         content()

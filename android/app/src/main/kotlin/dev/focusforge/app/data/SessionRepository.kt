@@ -155,13 +155,9 @@ class SessionRepository @Inject constructor(
         }
     }
 
-    /** [sessionId] is null when Discipline Mode is on without a session. */
-    suspend fun recordAttempt(sessionId: String?, packageName: String) {
-        val now = clock.read().wallMs
-        if (sessionId == null) dao.insertBlock(BlockRow(packageName = packageName, atMs = now))
-        else dao.insertAttempt(AttemptRow(sessionId = sessionId, packageName = packageName, atMs = now))
-    }
+    suspend fun recordAttempt(sessionId: String, packageName: String) =
+        dao.insertAttempt(AttemptRow(sessionId = sessionId, packageName = packageName, atMs = clock.read().wallMs))
 
-    /** When each distraction since [fromMs] was stopped, in a session or not. */
+    /** When each distraction since [fromMs] was stopped. */
     fun stoppedSince(fromMs: Long): Flow<List<Long>> = dao.observeStopped(fromMs)
 }

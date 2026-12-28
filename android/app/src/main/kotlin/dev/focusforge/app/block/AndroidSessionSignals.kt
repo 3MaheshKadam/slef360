@@ -68,7 +68,7 @@ class AndroidSessionSignals @Inject constructor(
         )
         notifications.notify(
             NOTIFICATION_ID,
-            builder(FINISHED, "Session complete", if (session.mode == StudyMode.STRICT) "${session.topic}. Your apps are open again." else session.topic)
+            builder(FINISHED, "Session complete", session.topic)
                 .setAutoCancel(true)
                 .build(),
         )

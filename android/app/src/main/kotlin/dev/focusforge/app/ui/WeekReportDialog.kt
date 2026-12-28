@@ -115,7 +115,7 @@ private fun SummaryCard(week: WeekReport, focus: FocusTime) {
     CardTitle("Week in summary")
     Panel {
         UsageRing(week.usage, caption = "a day")
-        if (week.usage.recordedDays < 7) Muted("From the ${count(week.usage.recordedDays, "day")} your phone still knew.")
+        if (week.usage.recordedDays < 7) Muted("${count(week.usage.recordedDays, "day")} recorded")
     }
     Panel {
         Row {
