@@ -67,6 +67,17 @@ Written and tested with simulated Android, not yet on the phone.
 - Apps are sorted as distracting, productive or others by a built-in list and by Android's own
   categories. Apps ticked for Strict count as distracting. The owner can change any app.
 
+### Timers
+
+Written and tested with simulated Android, not yet on the phone.
+
+- A Pomodoro is one session with rounds and breaks. Breaks block nothing and are not counted as study
+  time. It ends with the last round.
+- Each round and break sets an exact alarm of the alarm-clock kind, because Android delays other alarms
+  that come only minutes apart on a resting phone. Android shows its alarm icon meanwhile.
+- A stopwatch runs in Normal Mode, because it has no end to hold on to. It stops by itself after 6 hours.
+- As with every session, a stricter routine takes over from a running timer.
+
 ### Routines
 
 Written and tested with simulated Android, not yet on the phone.
@@ -81,4 +92,4 @@ Written and tested with simulated Android, not yet on the phone.
 
 ## Next
 
-Follow [TASKS.md](TASKS.md). Next is a day with a routine on (task 12), then task 10.
+Follow [TASKS.md](TASKS.md). Next is voice control (task 28). A day with a routine on (task 12) is still open.

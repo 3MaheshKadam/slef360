@@ -1,6 +1,7 @@
 package dev.focusforge.app.data
 
 import dev.focusforge.core.Occurrence
+import dev.focusforge.core.Pomodoro
 import dev.focusforge.core.SessionTimer
 import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.CoroutineScope
@@ -10,9 +11,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -57,13 +61,23 @@ class SessionRepository @Inject constructor(
     val remainingMs: Flow<Long?> = active.flatMapLatest { session ->
         if (session == null) flowOf(null)
         else flow {
-            while (true) {
-                val left = remaining(session)
-                emit(left)
-                if (left == 0L) break
-                delay(left % 1_000 + 1)
-            }
+            emitAll(ticks(session))
             settle()
+        }
+    }
+
+    /** True during a Pomodoro break. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val onBreak: Flow<Boolean> = active.flatMapLatest { session ->
+        if (session?.pomodoro == null) flowOf(false) else ticks(session).map(session::isOnBreak)
+    }.distinctUntilChanged()
+
+    private fun ticks(session: SessionRow): Flow<Long> = flow {
+        while (true) {
+            val left = remaining(session)
+            emit(left)
+            if (left == 0L) break
+            delay(left % 1_000 + 1)
         }
     }
 
@@ -78,6 +92,8 @@ class SessionRepository @Inject constructor(
         plannedMs: Long,
         blocked: Set<String>,
         topicId: String? = null,
+        pomodoro: Pomodoro? = null,
+        isStopwatch: Boolean = false,
     ): Boolean =
         exclusively {
             val now = clock.read()
@@ -91,11 +107,25 @@ class SessionRepository @Inject constructor(
                 timer = SessionTimer.start(plannedMs, now),
                 blockedPackages = blocked,
                 topicId = topicId,
+                pomodoro = pomodoro,
+                isStopwatch = isStopwatch,
             )
             dao.startIfNoneActive(session).also { started ->
                 if (started) signals.running(session, plannedMs)
             }
         }
+
+    suspend fun startPomodoro(
+        topic: String,
+        mode: StudyMode,
+        pomodoro: Pomodoro,
+        rounds: Int,
+        blocked: Set<String>,
+        topicId: String? = null,
+    ): Boolean = start(topic, mode, pomodoro.plannedMs(rounds), blocked, topicId, pomodoro)
+
+    suspend fun startStopwatch(topic: String, topicId: String? = null): Boolean =
+        start(topic, StudyMode.NORMAL, STOPWATCH_LIMIT_MS, emptySet(), topicId, isStopwatch = true)
 
     suspend fun isDone(run: Occurrence): Boolean = dao.isRoutineRunDone(run.routineId, run.startMs)
 
@@ -127,11 +157,12 @@ class SessionRepository @Inject constructor(
         if (dao.startIfNoneActive(session)) signals.startedByRoutine(session, leftMs)
     }
 
-    /** Refused in Strict Mode. */
+    /** Refused in Discipline and Strict Mode. Stopping is how a stopwatch ends, so that is not early. */
     suspend fun endEarly(): Boolean = exclusively {
         val session = dao.active() ?: return@exclusively false
-        if (!session.mode.canEndInApp) return@exclusively false
-        dao.finish(session.id, SessionStatus.ENDED_EARLY, clock.read().wallMs)
+        if (!session.canEndInApp) return@exclusively false
+        val status = if (session.isStopwatch) SessionStatus.COMPLETED else SessionStatus.ENDED_EARLY
+        dao.finish(session.id, status, session.startedAtMs + session.elapsedMs(remaining(session)))
         signals.cleared()
         true
     }
@@ -160,4 +191,9 @@ class SessionRepository @Inject constructor(
 
     /** When each distraction since [fromMs] was stopped. */
     fun stoppedSince(fromMs: Long): Flow<List<Long>> = dao.observeStopped(fromMs)
+
+    private companion object {
+        /** A forgotten stopwatch stops here, so that it cannot fill the history with a whole night. */
+        const val STOPWATCH_LIMIT_MS = 6 * 3_600_000L
+    }
 }

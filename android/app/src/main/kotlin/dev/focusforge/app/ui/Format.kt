@@ -8,8 +8,12 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Rounds up, so that a 15-minute session opens on 15:00 and shows 00:00 only when it is over. */
-fun countdown(ms: Long): String {
-    val seconds = (ms + 999) / 1_000
+fun countdown(ms: Long): String = timer((ms + 999) / 1_000)
+
+/** Counts up, so only full seconds show. */
+fun stopwatch(ms: Long): String = timer(ms / 1_000)
+
+private fun timer(seconds: Long): String {
     val hours = seconds / 3_600
     val rest = String.format(Locale.ROOT, "%02d:%02d", seconds % 3_600 / 60, seconds % 60)
     return if (hours > 0) "$hours:$rest" else rest

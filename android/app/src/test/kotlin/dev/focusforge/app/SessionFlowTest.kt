@@ -15,6 +15,7 @@ import dev.focusforge.core.BlockReason
 import dev.focusforge.core.ClockReading
 import dev.focusforge.core.Decision
 import dev.focusforge.core.DisciplineRule
+import dev.focusforge.core.Pomodoro
 import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -156,6 +157,51 @@ class SessionFlowTest {
         val ended = sessions.history.first().single().session
         assertEquals(SessionStatus.ENDED_EARLY, ended.status)
         assertEquals(5 * MINUTE, ended.durationMs)
+    }
+
+    @Test fun `a pomodoro break opens apps and is not study time`() = runBlocking {
+        val pomodoro = Pomodoro(focusMs = 25 * MINUTE, breakMs = 5 * MINUTE)
+        assertTrue(sessions.startPomodoro("RAG", StudyMode.STRICT, pomodoro, 2, setOf(INSTAGRAM)))
+        awaitActive(true)
+        assertEquals(STRICT_BLOCK, guard.decide(INSTAGRAM))
+        assertFalse(sessions.onBreak.first())
+
+        pass(25 * MINUTE)
+        assertEquals(Decision.Allow, guard.decide(INSTAGRAM))
+        assertTrue(sessions.onBreak.first())
+        assertFalse("a break is no way out of Strict", sessions.endEarly())
+
+        now = now.copy(wallMs = now.wallMs + 5 * MINUTE, elapsedMs = 30_000, bootCount = 4)
+        startProcess()
+        sessions.settle()
+        withTimeout(5_000) { sessions.active.first { it?.timer?.bootCount == 4 } }
+        assertEquals("the second round blocks, also after a restart", STRICT_BLOCK, guard.decide(INSTAGRAM))
+
+        pass(25 * MINUTE)
+        sessions.settle()
+        val finished = sessions.history.first().single().session
+        assertEquals(SessionStatus.COMPLETED, finished.status)
+        assertEquals(50 * MINUTE, finished.durationMs)
+    }
+
+    @Test fun `a stopwatch runs until it is stopped`() = runBlocking {
+        assertTrue(sessions.startStopwatch("RAG"))
+        awaitActive(true)
+        pass(70 * MINUTE)
+        now = now.copy(wallMs = now.wallMs + MINUTE, elapsedMs = 30_000, bootCount = 4)
+        sessions.settle()
+        pass(MINUTE)
+        assertTrue(sessions.endEarly())
+        val finished = sessions.history.first().single().session
+        assertEquals(SessionStatus.COMPLETED, finished.status)
+        assertEquals(72 * MINUTE, finished.durationMs)
+    }
+
+    @Test fun `a forgotten stopwatch stops by itself`() = runBlocking {
+        assertTrue(sessions.startStopwatch("RAG"))
+        pass(20 * 60 * MINUTE)
+        sessions.settle()
+        assertEquals(6 * 60 * MINUTE, sessions.history.first().single().session.durationMs)
     }
 
     private class RecordingSignals : SessionSignals {

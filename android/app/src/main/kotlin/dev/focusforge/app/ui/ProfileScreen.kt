@@ -20,6 +20,7 @@ import dev.focusforge.app.R
 import dev.focusforge.app.data.ThemeChoice
 
 enum class ProfileSection(val label: String, @param:DrawableRes val icon: Int) {
+    TIMERS("Timers", R.drawable.ic_tab_timer),
     STUDY("Study", R.drawable.ic_tab_study),
     APPS("Apps", R.drawable.ic_tab_apps),
 }
@@ -43,6 +44,7 @@ fun ProfileScreen(
                     OpenRow(
                         it.label,
                         when (it) {
+                            ProfileSection.TIMERS -> "Pomodoro and stopwatch"
                             ProfileSection.STUDY -> count(trackCount, "track")
                             ProfileSection.APPS -> "${count(blockedCount, "app")} ticked"
                         },

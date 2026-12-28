@@ -23,6 +23,7 @@ fun BlockScreen(
     blockedApp: String,
     topic: String?,
     remainingMs: Long?,
+    isBreak: Boolean,
     onBackToStudy: () -> Unit,
     onDone: () -> Unit,
 ) {
@@ -31,7 +32,7 @@ fun BlockScreen(
             Modifier.safeDrawingPadding().padding(24.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            if (topic != null && remainingMs != null && remainingMs > 0) {
+            if (!isBreak && topic != null && remainingMs != null && remainingMs > 0) {
                 Text("$blockedApp is blocked while you study", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(24.dp))
                 Text(topic, style = MaterialTheme.typography.headlineMedium)
@@ -41,7 +42,7 @@ fun BlockScreen(
                     Text("Back to Study")
                 }
             } else {
-                Text("Session complete", style = MaterialTheme.typography.headlineMedium)
+                Text(if (isBreak) "Break time" else "Session complete", style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(32.dp))
                 Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                     Text("Close")

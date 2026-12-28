@@ -43,10 +43,12 @@ class BlockActivity : ComponentActivity() {
                     DisciplineBlockScreen(blockedLabel, reason, onGoHome = ::goHome, onOpenFocusForge = ::backToStudy)
                     return@FocusTheme
                 }
+                val phase = remaining?.let { session?.phase(it) }
                 BlockScreen(
                     blockedApp = blockedLabel,
                     topic = session?.topic,
-                    remainingMs = remaining,
+                    remainingMs = phase?.leftMs ?: remaining,
+                    isBreak = phase?.isBreak == true,
                     onBackToStudy = ::backToStudy,
                     onDone = ::finishAndRemoveTask,
                 )

@@ -72,6 +72,15 @@ If 10 or 12 fails, note the app's version. Until it is fixed, tap the app under 
 | 22 | Open a weekly report and swipe | Full-screen cards | |
 | 23 | Under Profile, choose Dark, close the app and open it again | It stays dark | |
 
+## Timers
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| 24 | Under Profile, Timers, start a Strict Pomodoro: 15 min focus, 5 min break, 2 rounds. Lock the phone | A sound when the break starts and when round 2 starts | |
+| 25 | Open a ticked app in the break and stay in it | It opens, and is blocked when round 2 starts | |
+| 26 | After it ends, look at today's focus time | 30 min more, not 35 | |
+| 27 | Start a stopwatch, remove the app from recent apps, open it again and tap Stop | It kept counting | |
+
 ## Later
 
 - Sync twice without duplicates: step 4.

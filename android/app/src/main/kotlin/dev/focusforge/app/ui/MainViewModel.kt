@@ -21,6 +21,7 @@ import dev.focusforge.app.data.SessionRow
 import dev.focusforge.app.data.ThemeChoice
 import dev.focusforge.app.data.UsageReader
 import dev.focusforge.core.DisciplineRule
+import dev.focusforge.core.Pomodoro
 import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -101,10 +102,21 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { modes.setRule(packageName, rule) }
     }
 
-    fun start(mode: StudyMode, topic: String, topicId: String?, minutes: Int) {
+    fun start(mode: StudyMode, topic: String, topicId: String?, minutes: Int) = startBlocking(mode) { blocked ->
+        sessions.start(topic, mode, minutes * 60_000L, blocked, topicId)
+    }
+
+    fun startPomodoro(mode: StudyMode, topic: String, topicId: String?, pomodoro: Pomodoro, rounds: Int) =
+        startBlocking(mode) { blocked -> sessions.startPomodoro(topic, mode, pomodoro, rounds, blocked, topicId) }
+
+    fun startStopwatch(topic: String, topicId: String?) {
+        viewModelScope.launch { sessions.startStopwatch(topic, topicId) }
+    }
+
+    private fun startBlocking(mode: StudyMode, start: suspend (blocked: Set<String>) -> Unit) {
         val blocked = if (mode == StudyMode.STRICT) selected.value.orEmpty() else emptySet()
         if (mode == StudyMode.STRICT && blocked.isEmpty()) return
-        viewModelScope.launch { sessions.start(topic, mode, minutes * 60_000L, blocked, topicId) }
+        viewModelScope.launch { start(blocked) }
     }
 
     fun endEarly() {

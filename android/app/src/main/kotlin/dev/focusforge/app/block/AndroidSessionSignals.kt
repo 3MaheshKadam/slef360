@@ -13,6 +13,7 @@ import dev.focusforge.app.R
 import dev.focusforge.app.data.SessionRow
 import dev.focusforge.app.data.SessionSignals
 import dev.focusforge.app.ui.MainActivity
+import dev.focusforge.core.PomodoroPhase
 import dev.focusforge.core.StudyMode
 import javax.inject.Inject
 
@@ -28,6 +29,8 @@ class AndroidSessionSignals @Inject constructor(
     override fun startedByRoutine(session: SessionRow, remainingMs: Long) = show(ROUTINE, session, remainingMs)
 
     private fun show(channel: String, session: SessionRow, remainingMs: Long) {
+        val phase = session.phase(remainingMs)
+        if (phase != null) return showPomodoro(session, phase, remainingMs)
         alarms.setExactAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME_WAKEUP,
             SystemClock.elapsedRealtime() + remainingMs,
@@ -46,16 +49,53 @@ class AndroidSessionSignals @Inject constructor(
                 channel,
                 session.topic,
                 when (session.mode) {
-                    StudyMode.NORMAL -> "Study timer running"
+                    StudyMode.NORMAL -> if (session.isStopwatch) "Stopwatch running" else "Study timer running"
                     StudyMode.DISCIPLINE -> "Discipline Mode is on"
                     StudyMode.STRICT -> "Selected apps are blocked"
                 },
             )
                 .setOngoing(true)
                 .setUsesChronometer(true)
+                .setChronometerCountDown(!session.isStopwatch)
+                .setShowWhen(true)
+                .setWhen(
+                    System.currentTimeMillis() +
+                        if (session.isStopwatch) -session.elapsedMs(remainingMs) else remainingMs,
+                )
+                .setTimeoutAfter(remainingMs)
+                .build(),
+        )
+    }
+
+    /**
+     * Rings once when a round or a break begins. Each has its own notification that alerts only when it
+     * is new, so showing it again stays silent.
+     */
+    private fun showPomodoro(session: SessionRow, phase: PomodoroPhase, remainingMs: Long) {
+        // A phone at rest delays ordinary alarms that come only minutes apart, but not this kind.
+        alarms.setAlarmClock(
+            AlarmManager.AlarmClockInfo(System.currentTimeMillis() + phase.leftMs, openApp()),
+            alarmIntent(),
+        )
+        notifications.createNotificationChannel(
+            NotificationChannel(POMODORO, "Pomodoro rounds and breaks", NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        notifications.cancel(NOTIFICATION_ID)
+        notifications.cancel(if (phase.isBreak) ROUND_ID else BREAK_ID)
+        val rounds = session.pomodoro?.rounds(session.timer.plannedMs)
+        notifications.notify(
+            if (phase.isBreak) BREAK_ID else ROUND_ID,
+            builder(
+                POMODORO,
+                if (phase.isBreak) "Break" else session.topic,
+                "Round ${phase.round} of $rounds" + if (phase.isBreak) " done" else "",
+            )
+                .setOnlyAlertOnce(true)
+                .setOngoing(true)
+                .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setShowWhen(true)
-                .setWhen(System.currentTimeMillis() + remainingMs)
+                .setWhen(System.currentTimeMillis() + phase.leftMs)
                 .setTimeoutAfter(remainingMs)
                 .build(),
         )
@@ -76,7 +116,7 @@ class AndroidSessionSignals @Inject constructor(
 
     override fun cleared() {
         alarms.cancel(alarmIntent())
-        notifications.cancel(NOTIFICATION_ID)
+        listOf(NOTIFICATION_ID, ROUND_ID, BREAK_ID).forEach(notifications::cancel)
     }
 
     private fun builder(channel: String, title: String, text: String) =
@@ -85,11 +125,11 @@ class AndroidSessionSignals @Inject constructor(
             .setColor(context.getColor(R.color.pine))
             .setContentTitle(title)
             .setContentText(text)
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
+            .setContentIntent(openApp())
+
+    private fun openApp(): PendingIntent = PendingIntent.getActivity(
+        context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+    )
 
     private fun alarmIntent(): PendingIntent = PendingIntent.getBroadcast(
         context, 0, Intent(context, SettleReceiver::class.java), PendingIntent.FLAG_IMMUTABLE,
@@ -98,7 +138,10 @@ class AndroidSessionSignals @Inject constructor(
     private companion object {
         const val RUNNING = "running"
         const val ROUTINE = "routine"
+        const val POMODORO = "pomodoro"
         const val FINISHED = "finished"
         const val NOTIFICATION_ID = 1
+        const val ROUND_ID = 2
+        const val BREAK_ID = 3
     }
 }

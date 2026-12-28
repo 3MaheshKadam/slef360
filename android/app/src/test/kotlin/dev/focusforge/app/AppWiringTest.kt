@@ -12,6 +12,7 @@ import dev.focusforge.app.data.RoutineRow
 import dev.focusforge.app.data.SessionStatus
 import dev.focusforge.core.BlockReason
 import dev.focusforge.core.DisciplineRule
+import dev.focusforge.core.Pomodoro
 import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -104,5 +105,41 @@ class AppWiringTest {
         service.open("com.instagram.android")
         val blocked = shadowOf(app).nextStartedActivity
         assertEquals(BlockReason.DISCIPLINE.name, blocked.getStringExtra(BlockActivity.EXTRA_REASON))
+    }
+
+    @Test fun `each pomodoro round and break sets the next alarm and shows one notification`() {
+        val service = Robolectric.buildService(FocusAccessibilityService::class.java).create().get()
+        val sessions = service.sessions
+        AccessibilityService::class.java.getDeclaredMethod("onServiceConnected")
+            .apply { isAccessible = true }.invoke(service)
+        val alarms = shadowOf(app.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager)
+        val notifications = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+        fun titles() = notifications.allNotifications.map { it.extras.getString("android.title") }
+
+        service.appScope.launch {
+            sessions.startPomodoro(
+                "RAG", StudyMode.STRICT, Pomodoro(25 * 60_000L, 5 * 60_000L), 2, setOf("com.instagram.android"),
+            )
+        }
+        waitFor("round 1") { sessions.active.value != null && titles() == listOf("RAG") }
+        assertEquals(1, alarms.scheduledAlarms.size)
+
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(25))
+        app.sendBroadcast(Intent(app, SettleReceiver::class.java))
+        waitFor("the break") { titles() == listOf("Break") }
+        assertEquals(1, alarms.scheduledAlarms.size)
+        service.open("com.instagram.android")
+        assertNull(shadowOf(app).nextStartedActivity)
+
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(5))
+        app.sendBroadcast(Intent(app, SettleReceiver::class.java))
+        waitFor("round 2") { titles() == listOf("RAG") }
+        service.open("com.instagram.android")
+        assertEquals(BlockActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(25))
+        app.sendBroadcast(Intent(app, SettleReceiver::class.java))
+        waitFor("the end") { titles() == listOf("Session complete") }
+        assertEquals(0, alarms.scheduledAlarms.size)
     }
 }

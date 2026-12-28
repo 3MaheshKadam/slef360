@@ -5,7 +5,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,12 +44,11 @@ fun FocusScreen(
     onChooseApps: () -> Unit,
 ) {
     val session by model.session.collectAsStateWithLifecycle()
-    val remaining by model.remainingMs.collectAsStateWithLifecycle()
-    val attempts by model.attempts.collectAsStateWithLifecycle()
     val permissions by model.permissions.collectAsStateWithLifecycle()
     val selected by model.selected.collectAsStateWithLifecycle()
     val allRoutines by routines.routines.collectAsStateWithLifecycle()
     val tracks by study.tracks.collectAsStateWithLifecycle()
+    var minutes by rememberSaveable { mutableIntStateOf(15) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
@@ -63,22 +61,21 @@ fun FocusScreen(
         Crossfade(session, label = "session") { running ->
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (running != null) {
-                    RunningSession(running, remaining ?: 0, attempts, onEnd = model::endEarly)
-                    if (running.mode == StudyMode.DISCIPLINE) Panel { DailyLimits(model, onChooseApps) }
-                    tracks.orEmpty().flatMap { it.topics }.find { it.id == running.topicId }?.let {
-                        if (it.hasDetails) Panel { TopicDetails(it) }
-                    }
+                    SessionNow(model, running, tracks.orEmpty(), onChooseApps)
                 } else {
                     Panel(Modifier.animateContentSize()) {
                         ModePicker(mode, onChooseMode)
                         NewSession(
+                            startLabel = "Start ${mode.label} session",
                             mode = mode,
                             blockerReady = permissions.accessibilityOn && permissions.blockerRunning,
                             selectedCount = selected?.size,
                             tracks = tracks.orEmpty(),
                             onChooseApps = onChooseApps,
-                            onStart = { topic, topicId, minutes -> model.start(mode, topic, topicId, minutes) },
-                        )
+                            onStart = { topic, topicId -> model.start(mode, topic, topicId, minutes) },
+                        ) {
+                            Choices(listOf(2, 15, 25, 60), minutes, { "$it min" }) { minutes = it }
+                        }
                     }
                     Panel {
                         TodayPanel(study)
@@ -90,33 +87,78 @@ fun FocusScreen(
     }
 }
 
+/** The running session, on whichever page the user looks for it. */
+@Composable
+fun SessionNow(
+    model: MainViewModel,
+    session: SessionRow,
+    tracks: List<TrackWithTopics>,
+    onChooseApps: () -> Unit,
+) {
+    val remaining by model.remainingMs.collectAsStateWithLifecycle()
+    val attempts by model.attempts.collectAsStateWithLifecycle()
+    RunningSession(session, remaining ?: 0, attempts, onEnd = model::endEarly)
+    if (session.mode == StudyMode.DISCIPLINE) Panel { DailyLimits(model, onChooseApps) }
+    tracks.flatMap { it.topics }.find { it.id == session.topicId }?.let {
+        if (it.hasDetails) Panel { TopicDetails(it) }
+    }
+}
+
 @Composable
 private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int, onEnd: () -> Unit) {
+    val phase = session.phase(remainingMs)
+    val elapsed = session.elapsedMs(remainingMs)
+    val shown = if (session.isStopwatch) elapsed else phase?.leftMs ?: remainingMs
     Column(
         Modifier.fillMaxWidth().padding(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(session.topic, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-        Muted("${session.mode.label} Mode" + if (session.routineId != null) ", from your routine" else "")
+        Muted(
+            when {
+                session.isStopwatch -> "Stopwatch"
+                phase != null -> "${session.mode.label} Mode, round ${phase.round} of " +
+                    "${session.pomodoro?.rounds(session.timer.plannedMs)}"
+                session.routineId != null -> "${session.mode.label} Mode, from your routine"
+                else -> "${session.mode.label} Mode"
+            },
+        )
         Box(
             Modifier.padding(vertical = 12.dp).widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f),
             contentAlignment = Alignment.Center,
         ) {
             CircularProgressIndicator(
-                progress = { remainingMs / session.timer.plannedMs.toFloat() },
+                progress = {
+                    when {
+                        // Goes round once an hour.
+                        session.isStopwatch -> elapsed % HOUR_MS / HOUR_MS.toFloat()
+                        phase != null -> phase.leftMs / phase.lengthMs.toFloat()
+                        else -> remainingMs / session.timer.plannedMs.toFloat()
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
                 strokeWidth = 8.dp,
                 trackColor = MaterialTheme.colorScheme.secondaryContainer,
                 gapSize = 0.dp,
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (phase != null) {
+                    Text(if (phase.isBreak) "Break" else "Focus", style = MaterialTheme.typography.titleLarge)
+                }
                 Text(
-                    countdown(remainingMs),
-                    style = if (remainingMs > 3_599_000) LongTimerStyle else TimerStyle,
+                    if (session.isStopwatch) stopwatch(elapsed) else countdown(shown),
+                    style = if (shown > HOUR_MS - 1_000) LongTimerStyle else TimerStyle,
                     maxLines = 1,
                 )
-                Text("Ends at ${clockTime(System.currentTimeMillis() + remainingMs)}")
+                Text(
+                    when {
+                        session.isStopwatch -> "Started at ${clockTime(session.startedAtMs)}"
+                        // Not the end of this round, which is what the countdown shows.
+                        phase != null -> "All rounds end ${clockTime(System.currentTimeMillis() + remainingMs)}"
+                        else -> "Ends at ${clockTime(System.currentTimeMillis() + remainingMs)}"
+                    },
+                )
             }
         }
         val stopped = "${count(attempts, "distraction")} stopped"
@@ -125,23 +167,27 @@ private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int
             StudyMode.DISCIPLINE -> Text(stopped)
             StudyMode.STRICT -> Text("${count(session.blockedPackages.size, "app")} blocked, $stopped")
         }
-        if (session.mode.canEndInApp) FilledTonalButton(onClick = onEnd) { Text("End session") }
+        if (session.canEndInApp) {
+            FilledTonalButton(onClick = onEnd) { Text(if (session.isStopwatch) "Stop" else "End session") }
+        }
     }
 }
 
+/** Asks for the topic and, through [length], for the time. */
 @Composable
-private fun NewSession(
+fun NewSession(
+    startLabel: String,
     mode: StudyMode,
     blockerReady: Boolean,
     selectedCount: Int?,
     tracks: List<TrackWithTopics>,
     onChooseApps: () -> Unit,
-    onStart: (topic: String, topicId: String?, minutes: Int) -> Unit,
+    onStart: (topic: String, topicId: String?) -> Unit,
+    length: @Composable () -> Unit,
 ) {
     var topic by rememberSaveable { mutableStateOf("") }
     var topicId by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
-    var minutes by rememberSaveable { mutableIntStateOf(15) }
 
     if (mode != StudyMode.NORMAL) {
         InlineAction(
@@ -168,13 +214,9 @@ private fun NewSession(
     if (tracks.any { it.topics.isNotEmpty() }) {
         InlineAction("Choose from your topics") { choosing = true }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(2, 15, 25, 60).forEach {
-            Choice("$it min", minutes == it, Modifier.weight(1f)) { minutes = it }
-        }
-    }
+    length()
     Button(
-        onClick = { onStart(topic, topicId, minutes) },
+        onClick = { onStart(topic, topicId) },
         enabled = when (mode) {
             StudyMode.NORMAL -> true
             StudyMode.DISCIPLINE -> blockerReady
@@ -182,7 +224,7 @@ private fun NewSession(
         },
         modifier = Modifier.fillMaxWidth().height(56.dp),
     ) {
-        Text("Start ${mode.label} session")
+        Text(startLabel)
     }
 
     if (choosing) {
@@ -197,3 +239,5 @@ private fun NewSession(
         )
     }
 }
+
+private const val HOUR_MS = 3_600_000L

@@ -60,7 +60,9 @@ class FocusAccessibilityService : AccessibilityService() {
             // Finishes the session on time while the phone is awake. The alarm covers sleep.
             launch { sessions.remainingMs.collect {} }
             launch { keepDiary() }
-            combine(sessions.active, modes.settings) { session, settings -> session?.id to settings }
+            combine(sessions.active, modes.settings, sessions.onBreak) { session, settings, onBreak ->
+                Triple(session?.id, settings, onBreak)
+            }
                 .distinctUntilChanged()
                 .collect {
                     listenInsideApps(guard.mode() == StudyMode.DISCIPLINE)

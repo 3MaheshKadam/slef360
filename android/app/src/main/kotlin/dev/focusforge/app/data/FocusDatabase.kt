@@ -1,6 +1,7 @@
 package dev.focusforge.app.data
 
 import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -15,6 +16,8 @@ import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import dev.focusforge.core.Pomodoro
+import dev.focusforge.core.PomodoroPhase
 import dev.focusforge.core.SessionTimer
 import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.flow.Flow
@@ -48,9 +51,28 @@ data class SessionRow(
     /** Which run of which routine started this session. Null when the user did. */
     val routineId: String? = null,
     val routineStartMs: Long? = null,
+    /** Null for a session without breaks. */
+    @Embedded val pomodoro: Pomodoro? = null,
+    /** Runs until it is stopped. Its timer only holds the longest it may run. */
+    @ColumnInfo(defaultValue = "0") val isStopwatch: Boolean = false,
 ) {
-    /** Zero while the session is running. */
-    val durationMs: Long get() = (endedAtMs ?: startedAtMs) - startedAtMs
+    /** Study time without breaks. Zero while the session is running. */
+    val durationMs: Long
+        get() {
+            val lasted = (endedAtMs ?: startedAtMs) - startedAtMs
+            return pomodoro?.focusedMs(lasted) ?: lasted
+        }
+
+    /** A stopwatch has no end to hold on to, so it runs in Normal Mode and can always be stopped. */
+    val canEndInApp: Boolean get() = isStopwatch || mode.canEndInApp
+
+    fun elapsedMs(remainingMs: Long): Long = timer.plannedMs - remainingMs
+
+    /** Null when this is not a Pomodoro session. */
+    fun phase(remainingMs: Long): PomodoroPhase? = pomodoro?.phaseAt(elapsedMs(remainingMs))
+
+    /** Nothing is blocked during a break. */
+    fun isOnBreak(remainingMs: Long): Boolean = phase(remainingMs)?.isBreak == true
 }
 
 @Entity(
@@ -195,13 +217,14 @@ interface SessionDao {
         UsageDayRow::class,
         BlockRow::class,
     ],
-    version = 6,
+    version = 7,
     autoMigrations = [
         AutoMigration(1, 2),
         AutoMigration(2, 3),
         AutoMigration(3, 4),
         AutoMigration(4, 5),
         AutoMigration(5, 6),
+        AutoMigration(6, 7),
     ],
 )
 @TypeConverters(Converters::class)

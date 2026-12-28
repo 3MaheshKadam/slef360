@@ -25,7 +25,7 @@ Study records
 
 Sessions and schedules
 
-- [ ] 10. Stopwatch and Pomodoro sessions, with breaks
+- [x] 10. Stopwatch and Pomodoro sessions, with breaks (Profile, Timers)
 - [x] 11. Routines that start by themselves; Strict wins when two overlap
 - [ ] 12. **You:** leave a routine on for one day, including a restart
 
@@ -41,6 +41,12 @@ Interview practice and reports
 - [x] 17. Mock interviews from the question bank
 - [x] 18. Productive, neutral and non-productive apps, and a weekly report
 
+Voice control (added by the owner, not in the original plan)
+
+- [ ] 28. A mic button in the app and one in quick settings: start a mode, a Pomodoro or a routine, ask
+  for the time left or today's study time, and hear the answer. It cannot end a Strict or Discipline
+  session. No wake word, so the microphone is never always on
+
 ## Step 4: dashboard and release
 
 - [ ] 19. **You:** create free Neon and Vercel accounts and a Google sign-in client
@@ -52,6 +58,14 @@ Interview practice and reports
 - [ ] 25. Put the web app online
 - [ ] 26. **You:** sync twice and compare totals, then check battery use over a day
 - [ ] 27. Signed private APK. **You** keep the signing key safe
+
+## Step 5: WhatsApp control (added by the owner)
+
+Needs the sync from step 4. It uses the same commands as voice control.
+
+- [ ] 29. **You:** create a WhatsApp Business account at Meta, with a separate number for the bot
+- [ ] 30. Check Meta's prices against the ₹0 target, then answer commands from the owner's number only.
+  It cannot end a Strict or Discipline session either
 
 Later: AI coaching and RAG assistance.
 

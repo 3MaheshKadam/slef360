@@ -1,7 +1,9 @@
 package dev.focusforge.app.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
@@ -32,5 +34,13 @@ fun Choice(label: String, selected: Boolean, modifier: Modifier = Modifier, onCl
                 maxLines = 1,
             )
         }
+    }
+}
+
+/** A row of [Choice]s of equal width. */
+@Composable
+fun <T> Choices(options: List<T>, chosen: T, label: (T) -> String, onChoose: (T) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { Choice(label(it), it == chosen, Modifier.weight(1f)) { onChoose(it) } }
     }
 }

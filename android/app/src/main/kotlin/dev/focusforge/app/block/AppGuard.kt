@@ -35,7 +35,9 @@ class AppGuard(
     /** A session counts only while it has time left, so access returns even if nothing has settled yet. */
     private fun runningSession(): SessionRow? = sessions.active.value?.takeIf { sessions.remaining(it) > 0 }
 
-    fun mode(): StudyMode = runningSession()?.mode ?: StudyMode.NORMAL
+    /** The mode in force now. A Pomodoro break blocks nothing. */
+    fun mode(): StudyMode =
+        runningSession()?.takeUnless { it.isOnBreak(sessions.remaining(it)) }?.mode ?: StudyMode.NORMAL
 
     /** [isOpening] is false when the app was already in front and is only being checked again. */
     fun decide(packageName: String, isOpening: Boolean = true): Decision {

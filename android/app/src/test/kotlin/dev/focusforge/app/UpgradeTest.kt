@@ -50,6 +50,7 @@ class UpgradeTest {
         val kept = database.sessions().observeHistory().first().single()
         assertEquals("RAG", kept.session.topic)
         assertEquals(1, kept.attempts)
+        assertEquals(900_000, kept.session.durationMs)
         database.close()
     }
 }

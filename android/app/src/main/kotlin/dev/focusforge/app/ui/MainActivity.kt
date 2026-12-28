@@ -129,6 +129,12 @@ private fun App(
                         onOpen = { section = it },
                     ) {
                         when (it) {
+                            ProfileSection.TIMERS -> TimersScreen(
+                                model, tracks.orEmpty(),
+                                mode = mode,
+                                onChooseMode = { mode = it },
+                                onChooseApps = { section = ProfileSection.APPS },
+                            )
                             ProfileSection.STUDY -> TwoTabs(
                                 "Topics", { StudyScreen(study) },
                                 "Questions", { InterviewScreen(interviews, tracks.orEmpty().map { it.track }) },
