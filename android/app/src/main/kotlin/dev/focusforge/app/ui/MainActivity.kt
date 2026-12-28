@@ -36,27 +36,28 @@ class MainActivity : ComponentActivity() {
     private val model: MainViewModel by viewModels()
     private val study: StudyViewModel by viewModels()
     private val interviews: InterviewViewModel by viewModels()
+    private val progress: ProgressViewModel by viewModels()
     private val routines: RoutineViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FocusTheme { App(model, study, interviews, routines) } }
+        setContent { FocusTheme { App(model, study, interviews, routines, progress) } }
     }
 
     override fun onResume() {
         super.onResume()
         model.refresh()
         study.refresh()
+        progress.refresh()
     }
 }
 
 private enum class Page(val label: String, @param:DrawableRes val icon: Int) {
     FOCUS("Focus", R.drawable.ic_tab_focus),
     ROUTINES("Routines", R.drawable.ic_tab_routines),
-    STUDY("Study", R.drawable.ic_tab_study),
-    APPS("Apps", R.drawable.ic_tab_apps),
     PROGRESS("Progress", R.drawable.ic_tab_usage),
+    PROFILE("Profile", R.drawable.ic_tab_profile),
 }
 
 @Composable
@@ -65,11 +66,16 @@ private fun App(
     study: StudyViewModel,
     interviews: InterviewViewModel,
     routines: RoutineViewModel,
+    progress: ProgressViewModel,
 ) {
     val tracks by study.tracks.collectAsStateWithLifecycle()
     var strictChosen by rememberSaveable { mutableStateOf(false) }
     val permissions by model.permissions.collectAsStateWithLifecycle()
     val settings by model.modeSettings.collectAsStateWithLifecycle()
+    val today by study.progress.collectAsStateWithLifecycle()
+    var section by rememberSaveable { mutableStateOf<ProfileSection?>(null) }
+    val theme by model.theme.collectAsStateWithLifecycle()
+    var showSessions by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableStateOf(Page.FOCUS) }
     Scaffold(
         bottomBar = {
@@ -77,7 +83,11 @@ private fun App(
                 Page.entries.forEach {
                     NavigationBarItem(
                         selected = tab == it,
-                        onClick = { tab = it },
+                        onClick = {
+                            tab = it
+                            section = null
+                            showSessions = false
+                        },
                         icon = {
                             // A dot until setup is finished, visible from every page.
                             BadgedBox(badge = { if (it == Page.FOCUS && !permissions.isSetUp) Badge() }) {
@@ -97,15 +107,40 @@ private fun App(
                         model, study, routines,
                         strictChosen = strictChosen,
                         onChooseStrict = { strictChosen = it },
-                        onChooseApps = { tab = Page.APPS },
+                        onChooseApps = {
+                            section = ProfileSection.APPS
+                            tab = Page.PROFILE
+                        },
                     )
                     Page.ROUTINES -> RoutineScreen(routines, tracks.orEmpty(), settings.selected.isNotEmpty())
-                    Page.STUDY -> TwoTabs(
-                        "Topics", { StudyScreen(study) },
-                        "Questions", { InterviewScreen(interviews, tracks.orEmpty().map { it.track }) },
-                    )
-                    Page.APPS -> AppsScreen(model, onGoToStrict = { strictChosen = true; tab = Page.FOCUS })
-                    Page.PROGRESS -> TwoTabs("Screen time", { UsageScreen(model) }, "Sessions", { HistoryScreen(model, study) })
+                    Page.PROGRESS -> if (showSessions) {
+                        SubPage("Progress", "Back to Progress", onBack = { showSessions = false }) { HistoryScreen(model, study) }
+                    } else {
+                        ProgressScreen(progress, onOpenSessions = { showSessions = true })
+                    }
+                    Page.PROFILE -> ProfileScreen(
+                        open = section,
+                        careerGoal = today?.targets?.careerGoal.orEmpty(),
+                        trackCount = tracks.orEmpty().size,
+                        blockedCount = settings.selected.size,
+                        theme = theme,
+                        onTheme = model::setTheme,
+                        onOpen = { section = it },
+                    ) {
+                        when (it) {
+                            ProfileSection.STUDY -> TwoTabs(
+                                "Topics", { StudyScreen(study) },
+                                "Questions", { InterviewScreen(interviews, tracks.orEmpty().map { it.track }) },
+                            )
+                            ProfileSection.APPS -> AppsScreen(
+                                model,
+                                onGoToStrict = {
+                                    strictChosen = true
+                                    tab = Page.FOCUS
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }

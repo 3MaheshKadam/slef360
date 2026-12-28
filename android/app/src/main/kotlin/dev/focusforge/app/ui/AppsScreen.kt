@@ -47,7 +47,7 @@ fun AppsScreen(model: MainViewModel, onGoToStrict: () -> Unit) {
         settings.everyday == StudyMode.DISCIPLINE -> "Discipline Mode is on. Tap an app's rule to change it."
         else -> "Normal Mode is on, so nothing here is blocked right now. Change the mode on the Focus tab."
     }
-    ListScreen("Apps", now) {
+    ListScreen("Apps to block", now) {
         item {
             Panel(Modifier.padding(bottom = 16.dp), MaterialTheme.colorScheme.primaryContainer) {
                 Text(

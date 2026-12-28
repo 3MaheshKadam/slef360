@@ -2,6 +2,7 @@ package dev.focusforge.app.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,6 +20,8 @@ import javax.inject.Singleton
 data class ModeSettings(
     /** The mode between Strict sessions. Never STRICT, which always has an end time. */
     val everyday: StudyMode = StudyMode.NORMAL,
+    /** Since when Discipline has been followed. Null while it is off. */
+    val disciplineSinceMs: Long? = null,
     /** Only the rules the user changed. */
     val rules: Map<String, DisciplineRule> = emptyMap(),
     val selected: Set<String> = emptySet(),
@@ -35,6 +38,7 @@ class ModeStore @Inject constructor(
     val settings: StateFlow<ModeSettings> = context.preferences.data.map {
         ModeSettings(
             everyday = if (it[EVERYDAY] == StudyMode.DISCIPLINE.name) StudyMode.DISCIPLINE else StudyMode.NORMAL,
+            disciplineSinceMs = it[DISCIPLINE_SINCE],
             rules = it[RULES].orEmpty().mapNotNull(::readRule).toMap(),
             selected = it[SELECTED].orEmpty(),
         )
@@ -45,7 +49,16 @@ class ModeStore @Inject constructor(
 
     suspend fun setEveryday(mode: StudyMode) {
         require(mode != StudyMode.STRICT) { "Strict needs a session with an end time" }
-        context.preferences.edit { it[EVERYDAY] = mode.name }
+        context.preferences.edit {
+            it[EVERYDAY] = mode.name
+            if (mode != StudyMode.DISCIPLINE) it.remove(DISCIPLINE_SINCE)
+            else if (it[DISCIPLINE_SINCE] == null) it[DISCIPLINE_SINCE] = System.currentTimeMillis()
+        }
+    }
+
+    /** Versions before 0.5.0 switched Discipline on without noting when, so start counting now. */
+    suspend fun startTracking() {
+        if (context.preferences.data.first()[EVERYDAY] == StudyMode.DISCIPLINE.name) setEveryday(StudyMode.DISCIPLINE)
     }
 
     suspend fun setSelected(packageName: String, selected: Boolean) {
@@ -67,6 +80,7 @@ class ModeStore @Inject constructor(
 
     private companion object {
         val EVERYDAY = stringPreferencesKey("everyday_mode")
+        val DISCIPLINE_SINCE = longPreferencesKey("discipline_since")
         val RULES = stringSetPreferencesKey("discipline_rules")
         val SELECTED = stringSetPreferencesKey("blocked_packages")
     }

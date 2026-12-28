@@ -39,7 +39,7 @@ class BlockPolicyTest {
 
     @Test fun `only strict hides the end button`() {
         assertFalse(StudyMode.STRICT.canEndInApp)
-        assertTrue(StudyMode.DISCIPLINE.canEndInApp)
+        assertFalse(StudyMode.DISCIPLINE.canEndInApp)
         assertTrue(StudyMode.NORMAL.canEndInApp)
     }
 

@@ -11,6 +11,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.focusforge.app.data.ModeStore
 import dev.focusforge.app.data.RoutineRunner
 import dev.focusforge.app.data.SessionRepository
+import dev.focusforge.app.data.UsageDiary
 import dev.focusforge.app.data.UsageReader
 import dev.focusforge.core.BlockReason
 import dev.focusforge.core.Decision
@@ -43,6 +44,7 @@ class FocusAccessibilityService : AccessibilityService() {
     @Inject lateinit var routines: RoutineRunner
     @Inject lateinit var modes: ModeStore
     @Inject lateinit var usage: UsageReader
+    @Inject lateinit var diary: UsageDiary
     @Inject lateinit var appScope: CoroutineScope
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -57,6 +59,7 @@ class FocusAccessibilityService : AccessibilityService() {
             launch { followRoutines() }
             // Finishes the session on time while the phone is awake. The alarm covers sleep.
             launch { sessions.remainingMs.collect {} }
+            launch { keepDiary() }
             combine(sessions.active, modes.settings) { session, settings -> session?.id to settings }
                 .distinctUntilChanged()
                 .collect {
@@ -64,6 +67,14 @@ class FocusAccessibilityService : AccessibilityService() {
                     // An app that is now blocked may already be open.
                     usage.currentApp()?.let(::onAppInFront)
                 }
+        }
+    }
+
+    /** Several times a day, so that no day is lost when the app itself is not opened for a while. */
+    private suspend fun keepDiary() {
+        while (true) {
+            diary.sync()
+            delay(DIARY_EVERY_MS)
         }
     }
 
@@ -118,8 +129,8 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     private fun recordAttempt(app: String) {
-        val sessionId = guard.newAttempt(app) ?: return
-        appScope.launch { sessions.recordAttempt(sessionId, app) }
+        val attempt = guard.newAttempt(app) ?: return
+        appScope.launch { sessions.recordAttempt(attempt.sessionId, app) }
     }
 
     /** Covers the app once today's use reaches its limit, and stops looking when the app is left. */
@@ -178,6 +189,8 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        private const val DIARY_EVERY_MS = 6 * 60 * 60 * 1_000L
+
         private val _running = MutableStateFlow(false)
 
         /** Whether Android has the service connected right now, not only switched on in settings. */

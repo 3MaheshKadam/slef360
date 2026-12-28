@@ -30,7 +30,7 @@ val Permissions.isSetUp: Boolean get() = stepsDone == STEPS
 
 /** One missing step at a time, with one clear button. Gone once everything is on. */
 @Composable
-fun SetupPanel(permissions: Permissions, sessionRunning: Boolean) {
+fun SetupPanel(permissions: Permissions, shouldBlock: Boolean) {
     if (permissions.isSetUp) return
     val context = LocalContext.current
     val askNotifications = rememberLauncherForActivityResult(
@@ -45,7 +45,7 @@ fun SetupPanel(permissions: Permissions, sessionRunning: Boolean) {
     var greyedOut by rememberSaveable { mutableStateOf(false) }
     val blockerOff = !permissions.accessibilityOn || !permissions.blockerRunning
     val colors = MaterialTheme.colorScheme
-    val urgent = blockerOff && sessionRunning
+    val urgent = blockerOff && shouldBlock
 
     Panel(
         Modifier.animateContentSize(),

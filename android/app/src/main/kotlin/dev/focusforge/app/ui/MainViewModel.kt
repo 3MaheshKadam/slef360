@@ -9,7 +9,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.focusforge.app.block.FocusAccessibilityService
-import dev.focusforge.app.data.AppUsage
+import dev.focusforge.app.data.Appearance
 import dev.focusforge.app.data.FinishedSession
 import dev.focusforge.app.data.InstalledApp
 import dev.focusforge.app.data.InstalledApps
@@ -18,6 +18,7 @@ import dev.focusforge.app.data.ModeStore
 import dev.focusforge.app.data.RoutineRunner
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.data.SessionRow
+import dev.focusforge.app.data.ThemeChoice
 import dev.focusforge.app.data.UsageReader
 import dev.focusforge.core.DisciplineRule
 import dev.focusforge.core.StudyMode
@@ -29,8 +30,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 data class Permissions(
@@ -41,8 +45,6 @@ data class Permissions(
     val notifications: Boolean = false,
 )
 
-data class UsageReport(val hasAccess: Boolean, val apps: List<AppUsage>)
-
 @HiltViewModel
 class MainViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -51,6 +53,7 @@ class MainViewModel @Inject constructor(
     private val modes: ModeStore,
     private val installedApps: InstalledApps,
     private val usageReader: UsageReader,
+    private val appearance: Appearance,
 ) : ViewModel() {
     val session: StateFlow<SessionRow?> = sessions.active
     val remainingMs: StateFlow<Long?> = sessions.remainingMs.whileVisible(null)
@@ -69,21 +72,35 @@ class MainViewModel @Inject constructor(
 
     val modeSettings: StateFlow<ModeSettings> = modes.settings
 
+    val theme: StateFlow<ThemeChoice?> = appearance.theme.whileVisible(null)
+
+    /** Today's screen time by app. Null while loading. */
+    val todayUsage: StateFlow<Map<String, Long>?> = usageReader.todayLive.whileVisible(null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val stoppedToday: StateFlow<Int> = granted
+        .flatMapLatest { sessions.stoppedSince(startOfToday()) }
+        .map { it.size }
+        .whileVisible(0)
+
     /** Null while loading. */
     val apps = MutableStateFlow<List<InstalledApp>?>(null)
-    val usage = MutableStateFlow<UsageReport?>(null)
 
     /** Selected apps that are still installed and can be blocked. Null while loading. */
     val selected: StateFlow<Set<String>?> = combine(modes.settings, apps) { settings, apps ->
         apps?.let { list -> settings.selected intersect list.map { it.packageName }.toSet() }
     }.whileVisible(null)
 
-    /** Permissions, apps and usage all change outside this app, so read them on every return to it. */
+    /** Permissions and apps change outside this app, so read them on every return to it. */
     fun refresh() {
         granted.value = readPermissions()
         viewModelScope.launch { routines.sync() }
+        viewModelScope.launch { modes.startTracking() }
         viewModelScope.launch { apps.value = installedApps.blockable() }
-        viewModelScope.launch { usage.value = UsageReport(usageReader.hasAccess(), usageReader.today()) }
+    }
+
+    fun setTheme(theme: ThemeChoice) {
+        viewModelScope.launch { appearance.set(theme) }
     }
 
     fun setBlocked(packageName: String, blocked: Boolean) {
@@ -108,6 +125,9 @@ class MainViewModel @Inject constructor(
     fun endEarly() {
         viewModelScope.launch { sessions.endEarly() }
     }
+
+    private fun startOfToday(): Long =
+        LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     private fun readPermissions() = Permissions(
         accessibilityOn = accessibilityOn(),

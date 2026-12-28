@@ -44,12 +44,28 @@ streaks, a question bank and mock interviews. Pomodoro is still to come.
 ### Modes
 
 - Normal and Discipline stay on until changed. Strict only runs with a timer, so it always ends.
+- Only a Normal session can be ended early in the app. This differs from the plan, which also allowed it
+  in Discipline.
+- While Discipline is on without a timer, the Focus tab shows how long it has been on, what was stopped
+  today and how much of each daily limit is used. This does not count as study time.
 - Discipline has one rule for each app: allow, daily limit, block, or block only Reels or Shorts.
   Reels and Shorts are blocked from the start, and ticked games start with 30 minutes a day.
 - Reels and Shorts are found by the names Instagram and YouTube give their players, then left with
   Back. This needs permission to read window content. It is used only in Discipline Mode and only in
   those two apps. An app update can break it; blocking the whole app is the fallback.
 - The owner reports that on the S24 messages and videos open while Reels and Shorts are blocked.
+
+### Progress and reports
+
+Written and tested with simulated Android, not yet on the phone.
+
+- Android forgets detailed screen time after some days, so the app saves each finished day itself. It
+  starts with the days the phone still knows. A day that is only partly known is left out.
+- Averages use recorded days only. Comparisons need at least three recorded days on each side.
+- "Before FocusForge" means the recorded days before the app was first installed. Removing the app and
+  installing it again resets that, and deletes the saved data.
+- Apps are sorted as distracting, productive or others by a built-in list and by Android's own
+  categories. Apps ticked for Strict count as distracting. The owner can change any app.
 
 ### Routines
 

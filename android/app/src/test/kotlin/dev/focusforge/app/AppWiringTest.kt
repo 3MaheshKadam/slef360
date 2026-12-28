@@ -86,7 +86,7 @@ class AppWiringTest {
             val minute = LocalTime.now().toSecondOfDay() / 60
             val start = (minute + 24 * 60 - 1) % (24 * 60)
             service.routines.save(
-                RoutineRow("r", "Night", RoutineRow.EVERY_DAY, start, (start + 60) % (24 * 60), StudyMode.DISCIPLINE),
+                RoutineRow("r", "Night", RoutineRow.EVERY_DAY, start, (start + 60) % (24 * 60), StudyMode.NORMAL),
             )
         }
         waitFor("the routine") { sessions.active.value?.routineId == "r" }

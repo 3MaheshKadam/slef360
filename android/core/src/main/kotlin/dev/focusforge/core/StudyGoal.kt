@@ -15,4 +15,17 @@ object StudyGoal {
         }
         return streak
     }
+
+    /** The most days in a row that ever reached the target. */
+    fun longestStreak(studiedMsByDay: Map<Long, Long>, targetMs: Long): Int {
+        var longest = 0
+        var run = 0
+        var last: Long? = null
+        for (day in studiedMsByDay.filterValues { it >= targetMs }.keys.sorted()) {
+            run = if (last == day - 1) run + 1 else 1
+            longest = maxOf(longest, run)
+            last = day
+        }
+        return longest
+    }
 }

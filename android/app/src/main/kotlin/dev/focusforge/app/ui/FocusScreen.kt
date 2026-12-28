@@ -60,15 +60,20 @@ fun FocusScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SetupPanel(permissions, sessionRunning = session != null)
+        SetupPanel(
+            permissions,
+            shouldBlock = session != null || modeSettings.everyday == StudyMode.DISCIPLINE,
+        )
         Crossfade(session, label = "session") { running ->
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (running != null) {
                     RunningSession(running, remaining ?: 0, attempts, onEnd = model::endEarly)
+                    if (running.mode == StudyMode.DISCIPLINE) Panel { DailyLimits(model, onChooseApps) }
                     tracks.orEmpty().flatMap { it.topics }.find { it.id == running.topicId }?.let {
                         if (it.hasDetails) Panel { TopicDetails(it) }
                     }
                 } else {
+                    if (modeSettings.everyday == StudyMode.DISCIPLINE) DisciplineStatus(model, onChooseApps)
                     Panel(Modifier.animateContentSize()) {
                         ModePicker(mode) {
                             onChooseStrict(it == StudyMode.STRICT)
@@ -183,7 +188,7 @@ private fun NewSession(
         }
     }
     Button(
-        onClick = { if (mode == StudyMode.STRICT) confirming = true else onStart(topic, topicId, minutes) },
+        onClick = { if (!mode.canEndInApp) confirming = true else onStart(topic, topicId, minutes) },
         enabled = when (mode) {
             StudyMode.NORMAL -> true
             StudyMode.DISCIPLINE -> blockerReady
@@ -208,8 +213,8 @@ private fun NewSession(
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text("Block apps for $minutes minutes?") },
-            text = { Text("You cannot end a Strict session from this app. Calls and phone settings still work.") },
+            title = { Text("Start $minutes minutes of ${mode.label}?") },
+            text = { Text("It runs until the timer ends and you cannot stop it here. Calls and phone settings still work.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirming = false

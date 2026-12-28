@@ -3,7 +3,6 @@ package dev.focusforge.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,32 +22,12 @@ import dev.focusforge.app.data.FinishedSession
 import dev.focusforge.app.data.SessionStatus
 
 @Composable
-fun UsageScreen(model: MainViewModel) {
-    val report by model.usage.collectAsStateWithLifecycle()
-    val usage = report
-    val note = when {
-        usage == null -> "Adding up today's screen time"
-        !usage.hasAccess -> "Allow screen time on the Focus tab to see it here."
-        usage.apps.isEmpty() -> "Nothing recorded yet today."
-        else -> "${duration(usage.apps.sumOf { it.durationMs })} since midnight"
-    }
-    ListScreen("Screen time today", note) {
-        groupedItems(usage?.apps.orEmpty(), key = { it.packageName }) { app ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
-                Text(app.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Text(duration(app.durationMs))
-            }
-        }
-    }
-}
-
-@Composable
 fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
     val history by model.history.collectAsStateWithLifecycle()
     var reviewing by remember { mutableStateOf<FinishedSession?>(null) }
     val note = if (history.isEmpty()) "Finished sessions will appear here."
     else "${count(history.size, "session")}. Tap one to review it."
-    ListScreen("History", note) {
+    ListScreen("Past sessions", note) {
         groupedItems(history, key = { it.session.id }) { finished ->
             val (session, attempts, review) = finished
             Column(Modifier.fillMaxWidth().clickable { reviewing = finished }.padding(horizontal = 20.dp, vertical = 14.dp)) {

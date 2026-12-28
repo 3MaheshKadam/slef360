@@ -9,13 +9,14 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.focusforge.core.UsageCalculator
 import dev.focusforge.core.UsageEvent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
-
-data class AppUsage(val packageName: String, val label: String, val durationMs: Long)
 
 @Singleton
 class UsageReader @Inject constructor(
@@ -31,14 +32,41 @@ class UsageReader @Inject constructor(
             context.packageName,
         ) == AppOpsManager.MODE_ALLOWED
 
-    /** Time each app has been in front since midnight, longest first. The home screen is left out. */
-    suspend fun today(): List<AppUsage> = withContext(Dispatchers.IO) {
-        val ignored = apps.homePackages() + "com.android.systemui"
-        foregroundToday()
-            .filterKeys { it !in ignored }
-            .map { (packageName, ms) -> AppUsage(packageName, apps.label(packageName), ms) }
-            .sortedByDescending { it.durationMs }
+    /** Time each app has been in front since midnight. The home screen is left out. */
+    suspend fun today(): Map<String, Long> = withContext(Dispatchers.IO) { foregroundToday().withoutHome() }
+
+    /** [today], read again every minute while someone is looking. */
+    val todayLive: Flow<Map<String, Long>> = flow {
+        while (true) {
+            emit(today())
+            delay(60_000)
+        }
     }
+
+    /**
+     * The same for each of these finished [days], as far back as Android still knows. A day is left
+     * out when its start is no longer known, because its total would be too low.
+     */
+    suspend fun wholeDays(days: LongRange): Map<Long, Map<String, Long>> = withContext(Dispatchers.IO) {
+        val events = events(startOf(days.first) - DAY_MS, startOf(days.last + 1))
+        val knownFrom = events.firstOrNull()?.atMs ?: return@withContext emptyMap()
+        days.filter { startOf(it) >= knownFrom }
+            .associateWith { day ->
+                val from = startOf(day)
+                val to = startOf(day + 1)
+                val nearby = events.filter { it.atMs in from - LOOKBACK_MS..to }
+                UsageCalculator.foregroundMs(nearby, from, to).withoutHome()
+            }
+            .filterValues { it.isNotEmpty() }
+    }
+
+    private fun Map<String, Long>.withoutHome(): Map<String, Long> {
+        val ignored = apps.homePackages() + "com.android.systemui"
+        return filterKeys { it !in ignored }
+    }
+
+    private fun startOf(day: Long): Long =
+        LocalDate.ofEpochDay(day).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     /** Zero without Usage Access, so a limit cannot be enforced then. */
     suspend fun todayMs(packageName: String): Long =
@@ -46,7 +74,7 @@ class UsageReader @Inject constructor(
 
     private fun foregroundToday(): Map<String, Long> {
         val now = System.currentTimeMillis()
-        val midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val midnight = startOf(LocalDate.now().toEpochDay())
         return UsageCalculator.foregroundMs(events(midnight - LOOKBACK_MS, now), midnight, now)
     }
 
@@ -86,5 +114,6 @@ class UsageReader @Inject constructor(
 
     private companion object {
         const val LOOKBACK_MS = 6 * 60 * 60 * 1_000L
+        const val DAY_MS = 24 * 60 * 60 * 1_000L
     }
 }

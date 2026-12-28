@@ -118,7 +118,7 @@ class SessionFlowTest {
 
     @Test fun `attempts are stored with the session`() = runBlocking {
         startStrict()
-        sessions.recordAttempt(guard.newAttempt(INSTAGRAM)!!, INSTAGRAM)
+        sessions.recordAttempt(guard.newAttempt(INSTAGRAM)!!.sessionId, INSTAGRAM)
         assertNull(guard.newAttempt(INSTAGRAM))
         pass(15 * MINUTE)
         sessions.settle()
@@ -127,10 +127,13 @@ class SessionFlowTest {
 
     @Test fun `discipline works without a session, and strict takes over while one runs`() = runBlocking {
         assertEquals(Decision.Allow, guard.decide(INSTAGRAM))
-        modes.value = ModeSettings(StudyMode.DISCIPLINE, mapOf("game" to DisciplineRule.DailyLimit(20)))
+        modes.value = ModeSettings(StudyMode.DISCIPLINE, rules = mapOf("game" to DisciplineRule.DailyLimit(20)))
         assertEquals(Decision.WatchShortVideos, guard.decide(INSTAGRAM))
         assertEquals(Decision.AllowUntilLimit(20 * MINUTE), guard.decide("game"))
-        assertNull("attempts belong to sessions", guard.newAttempt(INSTAGRAM))
+        val attempt = guard.newAttempt(INSTAGRAM)!!
+        assertNull(attempt.sessionId)
+        sessions.recordAttempt(attempt.sessionId, INSTAGRAM)
+        assertEquals(1, sessions.stoppedSince(now.wallMs).first().size)
 
         startStrict()
         assertEquals(STRICT_BLOCK, guard.decide(INSTAGRAM))
@@ -139,8 +142,14 @@ class SessionFlowTest {
         assertEquals(Decision.WatchShortVideos, guard.decide(INSTAGRAM))
     }
 
-    @Test fun `a discipline session can be ended`() = runBlocking {
+    @Test fun `a discipline session runs to its end`() = runBlocking {
         assertTrue(sessions.start("RAG", StudyMode.DISCIPLINE, 15 * MINUTE, emptySet()))
+        assertFalse(sessions.endEarly())
+        assertEquals("RAG", database.sessions().active()?.topic)
+    }
+
+    @Test fun `a normal session can be ended`() = runBlocking {
+        assertTrue(sessions.start("RAG", StudyMode.NORMAL, 15 * MINUTE, emptySet()))
         pass(5 * MINUTE)
         assertTrue(sessions.endEarly())
         val ended = sessions.history.first().single().session

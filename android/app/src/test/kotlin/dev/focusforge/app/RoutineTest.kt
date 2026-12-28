@@ -106,7 +106,7 @@ class RoutineTest {
     }
 
     @Test fun `one the user ended stays ended, and one that is over does not start again`() = runBlocking {
-        add("evening", 18, 22, StudyMode.DISCIPLINE)
+        add("evening", 18, 22, StudyMode.NORMAL)
         goTo("18:00")
         assertTrue(sessions.endEarly())
         goTo("19:00")
@@ -121,7 +121,7 @@ class RoutineTest {
     }
 
     @Test fun `ending a session while routines are being checked does not start it again`() = runBlocking {
-        add("evening", 18, 22, StudyMode.DISCIPLINE)
+        add("evening", 18, 22, StudyMode.NORMAL)
         goTo("18:00")
         // The apps are read after the check for finished runs and before the start.
         val interrupted = RoutineRunner(

@@ -5,6 +5,9 @@ enum class StudyMode {
     DISCIPLINE,
     STRICT;
 
-    /** Strict Mode has no skip button. The owner can still revoke access in Android settings. */
-    val canEndInApp: Boolean get() = this != STRICT
+    /**
+     * Discipline and Strict sessions have no skip button. The owner can still revoke access in
+     * Android settings.
+     */
+    val canEndInApp: Boolean get() = this == NORMAL
 }

@@ -72,6 +72,14 @@ data class AttemptRow(
     val atMs: Long,
 )
 
+/** A distraction stopped in Discipline Mode while no session was running. */
+@Entity(tableName = "block")
+data class BlockRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val packageName: String,
+    val atMs: Long,
+)
+
 /** What the user made of a finished session. Theory and practice are kept apart. */
 @Entity(
     tableName = "session_review",
@@ -132,6 +140,13 @@ interface SessionDao {
     @Insert
     suspend fun insertAttempt(attempt: AttemptRow)
 
+    @Insert
+    suspend fun insertBlock(block: BlockRow)
+
+    /** When each distraction since [fromMs] was stopped, in a session or not. */
+    @Query("SELECT atMs FROM attempt WHERE atMs >= :fromMs UNION ALL SELECT atMs FROM block WHERE atMs >= :fromMs")
+    fun observeStopped(fromMs: Long): Flow<List<Long>>
+
     /** Returns false when a session is already running. */
     @Transaction
     suspend fun startIfNoneActive(session: SessionRow): Boolean {
@@ -177,9 +192,17 @@ interface SessionDao {
         QuestionRow::class,
         InterviewRow::class,
         RoutineRow::class,
+        UsageDayRow::class,
+        BlockRow::class,
     ],
-    version = 5,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5)],
+    version = 6,
+    autoMigrations = [
+        AutoMigration(1, 2),
+        AutoMigration(2, 3),
+        AutoMigration(3, 4),
+        AutoMigration(4, 5),
+        AutoMigration(5, 6),
+    ],
 )
 @TypeConverters(Converters::class)
 abstract class FocusDatabase : RoomDatabase() {
@@ -187,4 +210,5 @@ abstract class FocusDatabase : RoomDatabase() {
     abstract fun study(): StudyDao
     abstract fun interviews(): InterviewDao
     abstract fun routines(): RoutineDao
+    abstract fun usage(): UsageDao
 }

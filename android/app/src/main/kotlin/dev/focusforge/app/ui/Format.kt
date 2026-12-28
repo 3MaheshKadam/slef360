@@ -15,6 +15,15 @@ fun countdown(ms: Long): String {
     return if (hours > 0) "$hours:$rest" else rest
 }
 
+/** For a clock that counts up. Rounds down. */
+fun countUp(ms: Long): String {
+    val seconds = ms.coerceAtLeast(0) / 1_000
+    return String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3_600, seconds % 3_600 / 60, seconds % 60)
+}
+
+/** Like [duration], for figures that may well be zero. */
+fun shortDuration(ms: Long): String = if (ms < 60_000) "0 min" else duration(ms)
+
 fun duration(ms: Long): String {
     val minutes = ms / 60_000
     return when {
@@ -34,6 +43,13 @@ fun timeOfDay(minute: Int): String =
 
 fun day(epochDay: Long): String =
     DateTimeFormatter.ofPattern("EEE d MMM").format(LocalDate.ofEpochDay(epochDay))
+
+fun weekday(epochDay: Long): String = DateTimeFormatter.ofPattern("EEE").format(LocalDate.ofEpochDay(epochDay))
+
+fun dayRange(days: LongRange): String {
+    val format = DateTimeFormatter.ofPattern("d MMM")
+    return "${format.format(LocalDate.ofEpochDay(days.first))} to ${format.format(LocalDate.ofEpochDay(days.last))}"
+}
 
 fun count(n: Int, noun: String): String = if (n == 1) "1 $noun" else "$n ${noun}s"
 

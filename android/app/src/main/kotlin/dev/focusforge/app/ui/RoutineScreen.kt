@@ -53,9 +53,9 @@ fun RoutineScreen(model: RoutineViewModel, tracks: List<TrackWithTopics>, hasStr
     var confirming by remember { mutableStateOf<RoutineRow?>(null) }
     val routines = loaded ?: return
 
-    /** Asks first when saving would lock the phone's apps this minute. */
+    /** Asks first when saving would start something now that cannot be ended here. */
     fun save(routine: RoutineRow) {
-        if (routine.isOn && routine.mode == StudyMode.STRICT && model.wouldStartNow(routine)) confirming = routine
+        if (routine.isOn && !routine.mode.canEndInApp && model.wouldStartNow(routine)) confirming = routine
         else {
             model.save(routine)
             editing = null
@@ -81,7 +81,7 @@ fun RoutineScreen(model: RoutineViewModel, tracks: List<TrackWithTopics>, hasStr
             if (!hasStrictApps && routines.any { it.isOn && it.mode == StudyMode.STRICT }) {
                 item {
                     Panel(Modifier.padding(bottom = 16.dp), MaterialTheme.colorScheme.errorContainer) {
-                        Text("Tick at least one app in the Apps tab. Until then, Strict routines block nothing.")
+                        Text("Tick at least one app under Profile, Apps. Until then, Strict routines block nothing.")
                     }
                 }
             }
@@ -131,7 +131,7 @@ fun RoutineScreen(model: RoutineViewModel, tracks: List<TrackWithTopics>, hasStr
             title = { Text("Start now?") },
             text = {
                 Text(
-                    "It is already time for ${routine.name}. Strict Mode starts now and runs until " +
+                    "It is already time for ${routine.name}. ${routine.mode.label} Mode starts now and runs until " +
                         "${timeOfDay(routine.endMinute)}. You cannot end it from this app.",
                 )
             },
@@ -222,8 +222,8 @@ private fun RoutineEditor(
             }
             Muted(
                 when (draft.mode) {
-                    StudyMode.NORMAL -> "Times your study and blocks nothing."
-                    StudyMode.DISCIPLINE -> "Uses each app's Discipline rule. You can end it early."
+                    StudyMode.NORMAL -> "Times your study and blocks nothing. You can end it early."
+                    StudyMode.DISCIPLINE -> "Blocks Reels and Shorts and keeps daily limits until the end. You cannot end it early."
                     StudyMode.STRICT -> "Blocks every ticked app until the end. You cannot end it early."
                 },
             )

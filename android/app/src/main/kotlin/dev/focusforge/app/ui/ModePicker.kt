@@ -39,8 +39,7 @@ fun ModePicker(mode: StudyMode, onChange: (StudyMode) -> Unit) {
             when (mode) {
                 StudyMode.NORMAL -> "On now. Every app opens, and screen time is still counted."
                 StudyMode.DISCIPLINE ->
-                    "On now, until you change it. Reels and Shorts are blocked, and ticked games have a daily " +
-                        "limit. Messages and normal videos stay open."
+                    "On until you change it. Messages and normal videos stay open. Start a timer to count study time."
                 StudyMode.STRICT ->
                     "Starts when you press Start. Every ticked app is blocked until the timer ends, " +
                         "and you cannot stop it from this app."

@@ -65,14 +65,21 @@ class InstalledApps @Inject constructor(@ApplicationContext private val context:
                 InstalledApp(
                     packageName = info.packageName,
                     label = info.loadLabel(packages).toString(),
-                    icon = info.loadIcon(packages).toBitmap(ICON_PX, ICON_PX).asImageBitmap(),
+                    icon = icon(info),
                     isGame = info.category == ApplicationInfo.CATEGORY_GAME,
                 )
             }
             .sortedWith(compareByDescending<InstalledApp> { it.isGame }.thenBy { it.label.lowercase() })
     }
 
-    fun isGame(packageName: String): Boolean = info(packageName)?.category == ApplicationInfo.CATEGORY_GAME
+    fun isGame(packageName: String): Boolean = category(packageName) == ApplicationInfo.CATEGORY_GAME
+
+    fun category(packageName: String): Int = info(packageName)?.category ?: ApplicationInfo.CATEGORY_UNDEFINED
+
+    /** Null when the app is no longer installed. */
+    fun icon(packageName: String): ImageBitmap? = info(packageName)?.let(::icon)
+
+    private fun icon(info: ApplicationInfo) = info.loadIcon(packages).toBitmap(ICON_PX, ICON_PX).asImageBitmap()
 
     fun label(packageName: String): String = info(packageName)?.loadLabel(packages)?.toString() ?: packageName
 

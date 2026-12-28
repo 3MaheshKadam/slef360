@@ -14,6 +14,9 @@ import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
+/** One try to open something blocked. There is no session when Discipline Mode is on by itself. */
+data class Attempt(val sessionId: String?)
+
 /** What to do about the app in front. Used from the main thread only. */
 class AppGuard(
     private val sessions: SessionRepository,
@@ -59,16 +62,16 @@ class AppGuard(
         return decision
     }
 
-    /** The session to record this block under, or null when it is not a new attempt in a session. */
-    fun newAttempt(packageName: String): String? {
-        val session = runningSession() ?: return null
-        if (session.id != countedSessionId) {
-            countedSessionId = session.id
+    /** Null when this block belongs to an attempt that was already counted. */
+    fun newAttempt(packageName: String): Attempt? {
+        val sessionId = runningSession()?.id
+        if (sessionId != countedSessionId) {
+            countedSessionId = sessionId
             counter.reset()
         }
-        return session.id.takeIf { counter.onBlockedApp(packageName, clock.read().elapsedMs) }
+        return if (counter.onBlockedApp(packageName, clock.read().elapsedMs)) Attempt(sessionId) else null
     }
 
-    private fun rule(packageName: String) = 
+    private fun rule(packageName: String) =
         modes.value.rule(packageName, games.getOrPut(packageName) { apps.isGame(packageName) })
 }
