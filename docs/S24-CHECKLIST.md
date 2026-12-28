@@ -1,6 +1,6 @@
 # S24 test checklist
 
-Nothing here has been run yet. Write pass or fail, and what you saw.
+Write pass or fail, and what you saw.
 
 Android version: ____  One UI: ____  Instagram: ____  YouTube: ____  Game and version: ____
 
@@ -14,7 +14,7 @@ Android version: ____  One UI: ____  Instagram: ____  YouTube: ____  Game and ve
    - On the computer: download Google's
      [Platform Tools](https://developer.android.com/tools/releases/platform-tools) and unzip them.
      Put the APK in that folder and open a terminal there.
-   - Connect the phone, accept the prompt on it, and run `.\adb install -r focusforge-0.2.0.apk`
+   - Connect the phone, accept the prompt on it, and run `.\adb install -r focusforge-0.3.0.apk`
      (`./adb` on Mac or Linux). `-r` keeps your data when a newer build replaces an older one.
    - Turn Auto Blocker back on and USB debugging off when you are done.
 2. Open FocusForge and tap **Open Accessibility**. Find FocusForge under installed apps and turn it on.
@@ -36,7 +36,22 @@ Android version: ____  One UI: ____  Instagram: ____  YouTube: ____  Game and ve
 | 7 | Turn FocusForge off in Accessibility during a session | A red warning in the app | |
 | 8 | Start YouTube in a floating window, then start a session | Note what happens | |
 
-## Later steps
+## Discipline Mode
 
-- Messages against Reels, and videos against Shorts: step 3.
+Choose Discipline on the Focus tab. No session is needed.
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| 9 | Open Instagram messages and send one | Works | |
+| 10 | Open the Reels tab, then a reel someone sent you | It goes back, with a short message | |
+| 11 | Play a normal YouTube video | Works | |
+| 12 | Open Shorts, from the tab and from the home page | It goes back, with a short message | |
+| 13 | In Apps, limit a game to 5 minutes and play past it | Limit screen, also when opened again | |
+| 14 | Switch to Normal | Reels, Shorts and the game open | |
+
+If 10 or 12 fails, note the app's version. Until it is fixed, tap the app in the Apps tab and choose
+**Block the whole app**.
+
+## Later
+
 - Sync twice without duplicates: step 4.

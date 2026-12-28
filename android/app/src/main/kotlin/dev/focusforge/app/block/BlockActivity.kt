@@ -15,8 +15,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.focusforge.app.data.InstalledApps
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.ui.BlockScreen
+import dev.focusforge.app.ui.DisciplineBlockScreen
 import dev.focusforge.app.ui.FocusTheme
 import dev.focusforge.app.ui.MainActivity
+import dev.focusforge.core.BlockReason
 import javax.inject.Inject
 
 /** Covers a blocked app. Leaving it goes to FocusForge or the home screen, never back to the app. */
@@ -26,6 +28,7 @@ class BlockActivity : ComponentActivity() {
     @Inject lateinit var apps: InstalledApps
 
     private var blockedLabel by mutableStateOf("")
+    private var reason by mutableStateOf(BlockReason.STRICT_SESSION)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,8 +37,12 @@ class BlockActivity : ComponentActivity() {
         setContent {
             val session by sessions.active.collectAsState()
             val remaining by sessions.remainingMs.collectAsStateWithLifecycle(initialValue = null)
-            BackHandler(onBack = ::backToStudy)
+            BackHandler { if (reason == BlockReason.STRICT_SESSION) backToStudy() else goHome() }
             FocusTheme {
+                if (reason != BlockReason.STRICT_SESSION) {
+                    DisciplineBlockScreen(blockedLabel, reason, onGoHome = ::goHome, onOpenFocusForge = ::backToStudy)
+                    return@FocusTheme
+                }
                 BlockScreen(
                     blockedApp = blockedLabel,
                     topic = session?.topic,
@@ -54,6 +61,8 @@ class BlockActivity : ComponentActivity() {
 
     private fun showIntent(intent: Intent) {
         blockedLabel = intent.getStringExtra(EXTRA_PACKAGE)?.let(apps::label).orEmpty()
+        reason = BlockReason.entries.find { it.name == intent.getStringExtra(EXTRA_REASON) }
+            ?: BlockReason.STRICT_SESSION
     }
 
     private fun backToStudy() {
@@ -63,7 +72,17 @@ class BlockActivity : ComponentActivity() {
         finishAndRemoveTask()
     }
 
+    private fun goHome() {
+        startActivity(
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        finishAndRemoveTask()
+    }
+
     companion object {
+        const val EXTRA_REASON = "reason"
         const val EXTRA_PACKAGE = "package"
     }
 }

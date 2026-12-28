@@ -13,6 +13,7 @@ import dev.focusforge.app.R
 import dev.focusforge.app.data.SessionRow
 import dev.focusforge.app.data.SessionSignals
 import dev.focusforge.app.ui.MainActivity
+import dev.focusforge.core.StudyMode
 import javax.inject.Inject
 
 /** Without the notification permission Android drops these notifications; blocking still works. */
@@ -33,7 +34,15 @@ class AndroidSessionSignals @Inject constructor(
         )
         notifications.notify(
             NOTIFICATION_ID,
-            builder(RUNNING, session.topic, "Selected apps are blocked")
+            builder(
+                RUNNING,
+                session.topic,
+                when (session.mode) {
+                    StudyMode.NORMAL -> "Study timer running"
+                    StudyMode.DISCIPLINE -> "Discipline Mode is on"
+                    StudyMode.STRICT -> "Selected apps are blocked"
+                },
+            )
                 .setOngoing(true)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
@@ -51,7 +60,7 @@ class AndroidSessionSignals @Inject constructor(
         )
         notifications.notify(
             NOTIFICATION_ID,
-            builder(FINISHED, "Session complete", "${session.topic}. Your apps are open again.")
+            builder(FINISHED, "Session complete", if (session.mode == StudyMode.STRICT) "${session.topic}. Your apps are open again." else session.topic)
                 .setAutoCancel(true)
                 .build(),
         )

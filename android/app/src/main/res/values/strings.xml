@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">FocusForge</string>
     <string name="accessibility_label">FocusForge app blocker</string>
-    <string name="accessibility_description">FocusForge uses this only to notice which app is in front. When a study session is running and you open an app you chose to block, it shows the study screen instead. It cannot read what is on your screen, what you type or your messages, and nothing leaves your phone.</string>
+    <string name="accessibility_description">FocusForge uses this to notice which app is in front and to cover the apps you chose to block. In Discipline Mode it also looks inside Instagram and YouTube, only to see whether Reels or Shorts is open. It never saves what is on your screen, what you type or your messages, and nothing leaves your phone.</string>
 </resources>

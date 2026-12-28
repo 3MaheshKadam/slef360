@@ -72,11 +72,14 @@ class InstalledApps @Inject constructor(@ApplicationContext private val context:
             .sortedWith(compareByDescending<InstalledApp> { it.isGame }.thenBy { it.label.lowercase() })
     }
 
-    fun label(packageName: String): String = try {
+    fun isGame(packageName: String): Boolean = info(packageName)?.category == ApplicationInfo.CATEGORY_GAME
+
+    fun label(packageName: String): String = info(packageName)?.loadLabel(packages)?.toString() ?: packageName
+
+    private fun info(packageName: String): ApplicationInfo? = try {
         packages.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0))
-            .loadLabel(packages).toString()
     } catch (_: PackageManager.NameNotFoundException) {
-        packageName
+        null
     }
 
     private companion object {

@@ -33,13 +33,21 @@ class UsageReader @Inject constructor(
 
     /** Time each app has been in front since midnight, longest first. The home screen is left out. */
     suspend fun today(): List<AppUsage> = withContext(Dispatchers.IO) {
-        val now = System.currentTimeMillis()
-        val midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val ignored = apps.homePackages() + "com.android.systemui"
-        UsageCalculator.foregroundMs(events(midnight - LOOKBACK_MS, now), midnight, now)
+        foregroundToday()
             .filterKeys { it !in ignored }
             .map { (packageName, ms) -> AppUsage(packageName, apps.label(packageName), ms) }
             .sortedByDescending { it.durationMs }
+    }
+
+    /** Zero without Usage Access, so a limit cannot be enforced then. */
+    suspend fun todayMs(packageName: String): Long =
+        withContext(Dispatchers.IO) { foregroundToday()[packageName] ?: 0L }
+
+    private fun foregroundToday(): Map<String, Long> {
+        val now = System.currentTimeMillis()
+        val midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return UsageCalculator.foregroundMs(events(midnight - LOOKBACK_MS, now), midnight, now)
     }
 
     /** The app in front right now, or null when that is unknown. */

@@ -40,7 +40,8 @@ fun PermissionCards(permissions: Permissions, sessionRunning: Boolean) {
         PermissionCard(
             title = if (sessionRunning) "Blocking has stopped" else "Turn on the app blocker",
             reason = "Accessibility tells FocusForge which app is in front, so it can cover the ones you " +
-                "block. It cannot read your screen or messages. If the switch is greyed out, open App " +
+                "block. In Discipline Mode it also checks whether Reels or Shorts is open. It never saves or " +
+                "sends what is on your screen. If the switch is greyed out, open App " +
                 "info, tap the three dots and choose Allow restricted settings.",
             urgent = sessionRunning,
             "Open Accessibility" to { context.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },

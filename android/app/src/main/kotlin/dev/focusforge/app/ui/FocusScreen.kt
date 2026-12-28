@@ -14,6 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.focusforge.app.data.SessionRow
 import dev.focusforge.app.data.TrackWithTopics
+import dev.focusforge.core.StudyMode
 
 @Composable
 fun FocusScreen(model: MainViewModel, study: StudyViewModel, onChooseApps: () -> Unit) {
@@ -36,6 +38,9 @@ fun FocusScreen(model: MainViewModel, study: StudyViewModel, onChooseApps: () ->
     val attempts by model.attempts.collectAsStateWithLifecycle()
     val permissions by model.permissions.collectAsStateWithLifecycle()
     val selected by model.selected.collectAsStateWithLifecycle()
+    val modeSettings by model.modeSettings.collectAsStateWithLifecycle()
+    var strictChosen by rememberSaveable { mutableStateOf(false) }
+    val mode = if (strictChosen) StudyMode.STRICT else modeSettings.everyday
     val tracks by study.tracks.collectAsStateWithLifecycle()
 
     Column(
@@ -45,23 +50,40 @@ fun FocusScreen(model: MainViewModel, study: StudyViewModel, onChooseApps: () ->
         val running = session
         PermissionCards(permissions, sessionRunning = running != null)
         if (running != null) {
-            RunningSession(running, remaining ?: 0, attempts)
+            RunningSession(running, remaining ?: 0, attempts, onEnd = model::endEarly)
             tracks.orEmpty().flatMap { it.topics }.find { it.id == running.topicId }?.let { TopicDetails(it) }
         } else {
+            ModePicker(mode) {
+                strictChosen = it == StudyMode.STRICT
+                if (it != StudyMode.STRICT) model.setEverydayMode(it)
+            }
+            if (mode == StudyMode.DISCIPLINE && !(permissions.accessibilityOn && permissions.blockerRunning)) {
+                Text(
+                    "Nothing is blocked yet, because the app blocker is off. Turn it on above.",
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            if (mode == StudyMode.DISCIPLINE && !permissions.usageAccess) {
+                Text(
+                    "Daily limits need Usage Access. Turn it on above.",
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             TodayPanel(study)
             NewSession(
+                mode = mode,
                 blockerReady = permissions.accessibilityOn && permissions.blockerRunning,
                 selectedCount = selected?.size,
                 tracks = tracks.orEmpty(),
                 onChooseApps = onChooseApps,
-                onStart = model::startStrict,
+                onStart = { topic, topicId, minutes -> model.start(mode, topic, topicId, minutes) },
             )
         }
     }
 }
 
 @Composable
-private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int) {
+private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int, onEnd: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(session.topic, style = MaterialTheme.typography.headlineMedium)
         Text(countdown(remainingMs), style = TimerStyle)
@@ -70,20 +92,27 @@ private fun RunningSession(session: SessionRow, remainingMs: Long, attempts: Int
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
-            "${count(session.blockedPackages.size, "app")} blocked. " +
-                "${count(attempts, "distraction attempt")} so far.",
+            when (session.mode) {
+                StudyMode.NORMAL -> "Normal Mode. Nothing is blocked."
+                StudyMode.DISCIPLINE ->
+                    "Discipline Mode. ${count(attempts, "distraction attempt")} so far."
+                StudyMode.STRICT ->
+                    "Strict Mode. ${count(session.blockedPackages.size, "app")} blocked, " +
+                        "${count(attempts, "distraction attempt")} so far. There is no end button. " +
+                        "Calls and phone settings still work."
+            },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            "Strict Mode has no end button. Calls and phone settings still work.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (session.mode.canEndInApp) {
+            OutlinedButton(onClick = onEnd) { Text("End session") }
+        }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NewSession(
+    mode: StudyMode,
     blockerReady: Boolean,
     selectedCount: Int?,
     tracks: List<TrackWithTopics>,
@@ -120,21 +149,27 @@ private fun NewSession(
             )
         }
     }
-    TextButton(onClick = onChooseApps) {
+    if (mode != StudyMode.NORMAL) TextButton(onClick = onChooseApps) {
         Text(
             when (selectedCount) {
                 null -> "Loading apps"
-                0 -> "Choose apps to block"
-                else -> "${count(selectedCount, "app")} will be blocked. Change"
+                0 -> if (mode == StudyMode.STRICT) "Choose apps to block" else "Choose apps and limits"
+                else ->
+                    if (mode == StudyMode.STRICT) "${count(selectedCount, "app")} will be blocked. Change"
+                    else "Change apps and limits"
             },
         )
     }
     Button(
-        onClick = { confirming = true },
-        enabled = blockerReady && (selectedCount ?: 0) > 0,
+        onClick = { if (mode == StudyMode.STRICT) confirming = true else onStart(topic, topicId, minutes) },
+        enabled = when (mode) {
+            StudyMode.NORMAL -> true
+            StudyMode.DISCIPLINE -> blockerReady
+            StudyMode.STRICT -> blockerReady && (selectedCount ?: 0) > 0
+        },
         modifier = Modifier.fillMaxWidth().height(56.dp),
     ) {
-        Text("Start Strict session")
+        Text("Start ${mode.label} session")
     }
 
     if (choosing) {

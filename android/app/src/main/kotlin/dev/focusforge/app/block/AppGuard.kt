@@ -1,39 +1,73 @@
 package dev.focusforge.app.block
 
 import dev.focusforge.app.data.InstalledApps
+import dev.focusforge.app.data.ModeSettings
+import dev.focusforge.app.data.ModeStore
 import dev.focusforge.app.data.PhoneClock
 import dev.focusforge.app.data.SessionRepository
+import dev.focusforge.app.data.SessionRow
 import dev.focusforge.core.AttemptCounter
 import dev.focusforge.core.BlockPolicy
+import dev.focusforge.core.Decision
+import dev.focusforge.core.DisciplineRule
+import dev.focusforge.core.StudyMode
+import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
-/** What to do about the app that just came to the front. Used from the main thread only. */
-class AppGuard @Inject constructor(
+/** What to do about the app in front. Used from the main thread only. */
+class AppGuard(
     private val sessions: SessionRepository,
+    private val modes: StateFlow<ModeSettings>,
     private val apps: InstalledApps,
     private val clock: PhoneClock,
 ) {
-    data class Verdict(val sessionId: String, val isNewAttempt: Boolean)
+    @Inject constructor(sessions: SessionRepository, modes: ModeStore, apps: InstalledApps, clock: PhoneClock) :
+        this(sessions, modes.settings, apps, clock)
 
     private val counter = AttemptCounter()
-    private var sessionId: String? = null
-    private var policy = BlockPolicy(emptySet())
+    private var countedSessionId: String? = null
 
-    /** Returns null when the app may stay open. */
-    fun onAppInFront(packageName: String): Verdict? {
-        val session = sessions.active.value ?: return null
-        if (session.id != sessionId) {
-            sessionId = session.id
-            counter.reset()
+    // Discipline Mode asks several times a second, so look these up once per session or settings change.
+    private var policyFor: Pair<String?, ModeSettings>? = null
+    private var policy = BlockPolicy(emptySet())
+    private val games = mutableMapOf<String, Boolean>()
+
+    /** A session counts only while it has time left, so access returns even if nothing has settled yet. */
+    private fun runningSession(): SessionRow? = sessions.active.value?.takeIf { sessions.remaining(it) > 0 }
+
+    fun mode(): StudyMode = runningSession()?.mode ?: modes.value.everyday
+
+    /** [isOpening] is false when the app was already in front and is only being checked again. */
+    fun decide(packageName: String, isOpening: Boolean = true): Decision {
+        val session = runningSession()
+        val key = session?.id to modes.value
+        if (key != policyFor) {
+            policyFor = key
             policy = BlockPolicy(apps.essentialPackages())
         }
-        val blocked = policy.isBlocked(
-            packageName, session.mode, session.blockedPackages, sessions.remaining(session),
-        )
-        if (!blocked) {
-            counter.onAllowedApp()
-            return null
+        val decision = when (val mode = mode()) {
+            StudyMode.NORMAL -> Decision.Allow
+            else -> policy.decide(
+                packageName,
+                mode,
+                strictPackages = session?.blockedPackages.orEmpty(),
+                rule = if (mode == StudyMode.DISCIPLINE) rule(packageName) else DisciplineRule.Allow,
+            )
         }
-        return Verdict(session.id, counter.onBlockedApp(packageName, clock.read().elapsedMs))
+        if (isOpening && decision == Decision.Allow) counter.onAllowedApp()
+        return decision
     }
+
+    /** The session to record this block under, or null when it is not a new attempt in a session. */
+    fun newAttempt(packageName: String): String? {
+        val session = runningSession() ?: return null
+        if (session.id != countedSessionId) {
+            countedSessionId = session.id
+            counter.reset()
+        }
+        return session.id.takeIf { counter.onBlockedApp(packageName, clock.read().elapsedMs) }
+    }
+
+    private fun rule(packageName: String) = 
+        modes.value.rule(packageName, games.getOrPut(packageName) { apps.isGame(packageName) })
 }

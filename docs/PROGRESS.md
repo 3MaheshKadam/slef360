@@ -13,14 +13,12 @@ Updated 28 December 2026.
 Written: permission setup, app picker, today's screen time, persistent timer, blocking screen,
 automatic expiry, recovery after a restart, history.
 
-Tested automatically with simulated Android, not on a phone. **No S24 result exists yet.** Record
-results in [S24-CHECKLIST.md](S24-CHECKLIST.md).
+Tested automatically with simulated Android. On the S24, the owner reports that version 0.2.0 installed,
+showed screen time and blocked BGMI in a 2-minute Strict session on 28 December 2026. The 15-minute
+offline checks and the restart are still open in [S24-CHECKLIST.md](S24-CHECKLIST.md).
 
 ### Decisions
 
-- Only Strict sessions can be started. Discipline arrives with step 3, because it depends on
-  game time limits and on telling Reels and Shorts apart from the rest of each app.
-- The service cannot read screen content. Detecting Reels and Shorts will need that permission.
 - Within one boot the timer ignores the phone's clock. After a restart it has to trust the clock, but
   never locks for longer than the planned length.
 - Calls, emergency, settings, home screen and keyboard are never blocked and are not in the picker.
@@ -35,13 +33,22 @@ results in [S24-CHECKLIST.md](S24-CHECKLIST.md).
 ## Step 3: study tools
 
 Written and tested with simulated Android: tracks and topics, session reviews, revisions, goals and
-streaks, a question bank and mock interviews. Schedules, other session types and selective blocking
-wait for the S24 result, because they build on the blocker.
+streaks, a question bank and mock interviews. Schedules and Pomodoro are still to come.
 
 - A day counts towards the streak when it reaches the daily target.
 - Confidence of 1 or 2 brings a topic back the next day and starts its revisions again.
 - Deleting a track or topic keeps past sessions in the history.
 - New builds install over old ones. A test upgrades a version 1 database and checks its history.
+
+### Modes
+
+- Normal and Discipline stay on until changed. Strict only runs with a timer, so it always ends.
+- Discipline has one rule for each app: allow, daily limit, block, or block only Reels or Shorts.
+  Reels and Shorts are blocked from the start, and ticked games start with 30 minutes a day.
+- Reels and Shorts are found by the names Instagram and YouTube give their players, then left with
+  Back. This needs permission to read window content. It is used only in Discipline Mode and only in
+  those two apps. An app update can break it; blocking the whole app is the fallback.
+- **Reels and Shorts detection has not been tried on a phone yet.**
 
 ## Next
 

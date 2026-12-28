@@ -13,10 +13,12 @@ import dev.focusforge.app.data.AppUsage
 import dev.focusforge.app.data.FinishedSession
 import dev.focusforge.app.data.InstalledApp
 import dev.focusforge.app.data.InstalledApps
-import dev.focusforge.app.data.SelectedAppsStore
+import dev.focusforge.app.data.ModeSettings
+import dev.focusforge.app.data.ModeStore
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.data.SessionRow
 import dev.focusforge.app.data.UsageReader
+import dev.focusforge.core.DisciplineRule
 import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -44,7 +46,7 @@ data class UsageReport(val hasAccess: Boolean, val apps: List<AppUsage>)
 class MainViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val sessions: SessionRepository,
-    private val selectedApps: SelectedAppsStore,
+    private val modes: ModeStore,
     private val installedApps: InstalledApps,
     private val usageReader: UsageReader,
 ) : ViewModel() {
@@ -63,13 +65,15 @@ class MainViewModel @Inject constructor(
             granted.copy(blockerRunning = running)
         }.whileVisible(Permissions())
 
+    val modeSettings: StateFlow<ModeSettings> = modes.settings
+
     /** Null while loading. */
     val apps = MutableStateFlow<List<InstalledApp>?>(null)
     val usage = MutableStateFlow<UsageReport?>(null)
 
     /** Selected apps that are still installed and can be blocked. Null while loading. */
-    val selected: StateFlow<Set<String>?> = combine(selectedApps.selected, apps) { selected, apps ->
-        apps?.let { list -> selected intersect list.map { it.packageName }.toSet() }
+    val selected: StateFlow<Set<String>?> = combine(modes.settings, apps) { settings, apps ->
+        apps?.let { list -> settings.selected intersect list.map { it.packageName }.toSet() }
     }.whileVisible(null)
 
     /** Permissions, apps and usage all change outside this app, so read them on every return to it. */
@@ -85,13 +89,26 @@ class MainViewModel @Inject constructor(
     }
 
     fun setBlocked(packageName: String, blocked: Boolean) {
-        viewModelScope.launch { selectedApps.set(packageName, blocked) }
+        viewModelScope.launch { modes.setSelected(packageName, blocked) }
     }
 
-    fun startStrict(topic: String, topicId: String?, minutes: Int) {
-        val blocked = selected.value.orEmpty()
-        if (blocked.isEmpty()) return
-        viewModelScope.launch { sessions.start(topic, StudyMode.STRICT, minutes * 60_000L, blocked, topicId) }
+    fun setRule(packageName: String, rule: DisciplineRule) {
+        viewModelScope.launch { modes.setRule(packageName, rule) }
+    }
+
+    /** Normal and Discipline take effect at once. Strict only begins with a session. */
+    fun setEverydayMode(mode: StudyMode) {
+        viewModelScope.launch { modes.setEveryday(mode) }
+    }
+
+    fun start(mode: StudyMode, topic: String, topicId: String?, minutes: Int) {
+        val blocked = if (mode == StudyMode.STRICT) selected.value.orEmpty() else emptySet()
+        if (mode == StudyMode.STRICT && blocked.isEmpty()) return
+        viewModelScope.launch { sessions.start(topic, mode, minutes * 60_000L, blocked, topicId) }
+    }
+
+    fun endEarly() {
+        viewModelScope.launch { sessions.endEarly() }
     }
 
     private fun accessibilityOn(): Boolean =

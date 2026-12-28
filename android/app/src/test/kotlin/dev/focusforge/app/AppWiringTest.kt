@@ -9,6 +9,8 @@ import dev.focusforge.app.block.BlockActivity
 import dev.focusforge.app.block.FocusAccessibilityService
 import dev.focusforge.app.block.SettleReceiver
 import dev.focusforge.app.data.SessionStatus
+import dev.focusforge.core.BlockReason
+import dev.focusforge.core.DisciplineRule
 import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -76,5 +78,14 @@ class AppWiringTest {
         assertEquals(1, history.size)
         assertEquals(SessionStatus.COMPLETED, history.single().session.status)
         assertEquals(1, history.single().attempts)
+
+        service.appScope.launch {
+            service.modes.setRule("com.instagram.android", DisciplineRule.Block)
+            service.modes.setEveryday(StudyMode.DISCIPLINE)
+        }
+        waitFor("Discipline Mode") { service.modes.settings.value.everyday == StudyMode.DISCIPLINE }
+        service.open("com.instagram.android")
+        val blocked = shadowOf(app).nextStartedActivity
+        assertEquals(BlockReason.DISCIPLINE.name, blocked.getStringExtra(BlockActivity.EXTRA_REASON))
     }
 }

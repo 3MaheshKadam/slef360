@@ -27,4 +27,5 @@ See [web/README.md](web/README.md) for the web part.
 1. Starting a session saves one row with its end time and the apps you chose.
 2. Android tells the accessibility service the name of each app that comes to the front.
 3. If that app is on the list and time is left, the service opens the blocking screen over it.
-4. The end time is checked on every decision, so access returns on time even if an alarm is late.
+4. In Discipline Mode it also checks daily limits, and whether Reels or Shorts is open.
+5. The end time is checked on every decision, so access returns on time even if an alarm is late.

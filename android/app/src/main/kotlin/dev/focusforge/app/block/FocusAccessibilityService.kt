@@ -2,20 +2,31 @@ package dev.focusforge.app.block
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.graphics.Rect
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
 import dagger.hilt.android.AndroidEntryPoint
+import dev.focusforge.app.data.ModeStore
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.data.UsageReader
+import dev.focusforge.core.BlockReason
+import dev.focusforge.core.Decision
+import dev.focusforge.core.ShortVideoExit
+import dev.focusforge.core.ShortVideos
+import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -27,11 +38,14 @@ import javax.inject.Inject
 class FocusAccessibilityService : AccessibilityService() {
     @Inject lateinit var guard: AppGuard
     @Inject lateinit var sessions: SessionRepository
+    @Inject lateinit var modes: ModeStore
     @Inject lateinit var usage: UsageReader
     @Inject lateinit var appScope: CoroutineScope
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var watcher: Job? = null
+    private var limitWatch: Job? = null
+    private val shortVideoExit = ShortVideoExit()
 
     override fun onServiceConnected() {
         _running.value = true
@@ -40,29 +54,98 @@ class FocusAccessibilityService : AccessibilityService() {
             launch { sessions.settle() }
             // Finishes the session on time while the phone is awake. The alarm covers sleep.
             launch { sessions.remainingMs.collect {} }
-            // A blocked app may already be open when the service starts in the middle of a session.
-            sessions.active.filterNotNull().distinctUntilChangedBy { it.id }.collect {
-                usage.currentApp()?.let(::check)
+            combine(sessions.active, modes.settings) { session, settings -> session?.id to settings }
+                .distinctUntilChanged()
+                .collect {
+                    listenInsideApps(guard.mode() == StudyMode.DISCIPLINE)
+                    // An app that is now blocked may already be open.
+                    usage.currentApp()?.let(::onAppInFront)
+                }
+        }
+    }
+
+    /** Changes inside an app matter only for finding Reels and Shorts, so stay deaf to them otherwise. */
+    private fun listenInsideApps(listen: Boolean) {
+        val inside = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or AccessibilityEvent.TYPE_VIEW_SCROLLED
+        val info = serviceInfo ?: return
+        info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or if (listen) inside else 0
+        serviceInfo = info
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        val app = event.packageName?.toString() ?: return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            onAppInFront(app)
+        } else if (app in ShortVideos.PLAYER_VIEWS && guard.decide(app, isOpening = false) == Decision.WatchShortVideos) {
+            leaveShortVideos(app)
+        }
+    }
+
+    private fun onAppInFront(app: String) {
+        if (app == packageName) return
+        when (val decision = guard.decide(app)) {
+            Decision.Allow -> Unit
+            is Decision.Block -> cover(app, decision.reason)
+            is Decision.AllowUntilLimit -> watchLimit(app)
+            Decision.WatchShortVideos -> leaveShortVideos(app)
+        }
+    }
+
+    private fun cover(app: String, reason: BlockReason) {
+        startActivity(
+            Intent(this, BlockActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra(BlockActivity.EXTRA_PACKAGE, app)
+                .putExtra(BlockActivity.EXTRA_REASON, reason.name),
+        )
+        recordAttempt(app)
+    }
+
+    private fun recordAttempt(app: String) {
+        val sessionId = guard.newAttempt(app) ?: return
+        appScope.launch { sessions.recordAttempt(sessionId, app) }
+    }
+
+    /** Covers the app once today's use reaches its limit, and stops looking when the app is left. */
+    private fun watchLimit(app: String) {
+        limitWatch?.cancel()
+        limitWatch = scope.launch {
+            var isInFront = true
+            while (isInFront) {
+                val limit = guard.decide(app, isOpening = false) as? Decision.AllowUntilLimit ?: return@launch
+                val left = limit.limitMs - usage.todayMs(app)
+                if (left <= 0) {
+                    cover(app, BlockReason.DAILY_LIMIT)
+                    return@launch
+                }
+                delay(left.coerceIn(1_000, 60_000))
+                isInFront = usage.currentApp() == app
             }
         }
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        event.packageName?.toString()?.let(::check)
+    private fun leaveShortVideos(app: String) {
+        val root = rootInActiveWindow ?: return
+        if (root.packageName?.toString() != app) return
+        val isPlaying = ShortVideos.PLAYER_VIEWS.getValue(app).any { name ->
+            root.findAccessibilityNodeInfosByViewId("$app:id/$name").orEmpty().any(::isOnScreen)
+        }
+        if (!isPlaying) return
+        when (shortVideoExit.onPlayerSeen(SystemClock.elapsedRealtime())) {
+            ShortVideoExit.Action.WAIT -> return
+            ShortVideoExit.Action.BACK -> performGlobalAction(GLOBAL_ACTION_BACK)
+            ShortVideoExit.Action.HOME -> performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+        Toast.makeText(this, "${ShortVideos.name(app)} are blocked in Discipline Mode", Toast.LENGTH_SHORT).show()
+        recordAttempt(app)
     }
 
-    private fun check(app: String) {
-        if (app == packageName) return
-        val verdict = guard.onAppInFront(app) ?: return
-        startActivity(
-            Intent(this, BlockActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-                .putExtra(BlockActivity.EXTRA_PACKAGE, app),
-        )
-        if (verdict.isNewAttempt) {
-            appScope.launch { sessions.recordAttempt(verdict.sessionId, app) }
-        }
+    /** These apps keep hidden pages loaded, so finding the player is not enough. */
+    private fun isOnScreen(node: AccessibilityNodeInfo): Boolean {
+        if (!node.isVisibleToUser) return false
+        val bounds = Rect().also(node::getBoundsInScreen)
+        val screen = resources.displayMetrics
+        return bounds.width() > screen.widthPixels / 2 && bounds.height() > screen.heightPixels / 2
     }
 
     override fun onInterrupt() = Unit

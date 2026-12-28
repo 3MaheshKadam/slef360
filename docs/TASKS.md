@@ -10,7 +10,7 @@ Work from the top. **You** marks a task only the owner can do.
 
 ## Now: prove the blocker
 
-- [ ] 3. **You:** install the APK and run a 2-minute session
+- [x] 3. **You:** install the APK and run a 2-minute session
 - [ ] 4. **You:** run the [S24 checklist](S24-CHECKLIST.md) and note what fails, with versions
 - [ ] 5. Fix everything that failed, in one go, then **you** run the failed checks again
 
@@ -31,8 +31,8 @@ Sessions and schedules
 
 Selective blocking
 
-- [ ] 13. Discipline Mode with daily time limits for games
-- [ ] 14. Block Reels and Shorts only, with whole-app blocking as the fallback
+- [x] 13. Discipline Mode with daily time limits for games
+- [x] 14. Block Reels and Shorts only, with whole-app blocking as the fallback
 - [ ] 15. **You:** test messages against Reels, and videos against Shorts
 
 Interview practice and reports

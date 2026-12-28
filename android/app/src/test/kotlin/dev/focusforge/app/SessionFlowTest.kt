@@ -6,23 +6,27 @@ import androidx.test.core.app.ApplicationProvider
 import dev.focusforge.app.block.AppGuard
 import dev.focusforge.app.data.FocusDatabase
 import dev.focusforge.app.data.InstalledApps
+import dev.focusforge.app.data.ModeSettings
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.data.SessionRow
 import dev.focusforge.app.data.SessionSignals
 import dev.focusforge.app.data.SessionStatus
+import dev.focusforge.core.BlockReason
 import dev.focusforge.core.ClockReading
+import dev.focusforge.core.Decision
+import dev.focusforge.core.DisciplineRule
 import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -33,6 +37,7 @@ import org.robolectric.annotation.Config
 
 private const val INSTAGRAM = "com.instagram.android"
 private const val MINUTE = 60_000L
+private val STRICT_BLOCK = Decision.Block(BlockReason.STRICT_SESSION)
 
 /** The real database, repository and guard together, with a clock the test controls. */
 @RunWith(RobolectricTestRunner::class)
@@ -43,6 +48,7 @@ class SessionFlowTest {
     private var now = ClockReading(wallMs = 1_800_000_000_000, elapsedMs = 5_000_000, bootCount = 3)
     private val signals = RecordingSignals()
     private val scopes = mutableListOf<CoroutineScope>()
+    private val modes = MutableStateFlow(ModeSettings())
     private lateinit var sessions: SessionRepository
     private lateinit var guard: AppGuard
 
@@ -50,7 +56,7 @@ class SessionFlowTest {
     private fun startProcess() {
         val scope = CoroutineScope(Job() + Dispatchers.Default).also(scopes::add)
         sessions = SessionRepository(database.sessions(), { now }, signals, scope)
-        guard = AppGuard(sessions, InstalledApps(context), { now })
+        guard = AppGuard(sessions, modes, InstalledApps(context), { now })
     }
 
     private fun pass(ms: Long) {
@@ -73,14 +79,14 @@ class SessionFlowTest {
     }
 
     @Test fun `blocks during a session, returns access at the end and is in history once`() = runBlocking {
-        assertNull(guard.onAppInFront(INSTAGRAM))
+        assertEquals(Decision.Allow, guard.decide(INSTAGRAM))
         startStrict()
-        assertNotNull(guard.onAppInFront(INSTAGRAM))
-        assertNull(guard.onAppInFront("com.example.reader"))
-        assertNull(guard.onAppInFront(context.packageName))
+        assertEquals(STRICT_BLOCK, guard.decide(INSTAGRAM))
+        assertEquals(Decision.Allow, guard.decide("com.example.reader"))
+        assertEquals(Decision.Allow, guard.decide(context.packageName))
 
         pass(15 * MINUTE)
-        assertNull("access returns before anything has settled", guard.onAppInFront(INSTAGRAM))
+        assertEquals("access returns before anything has settled", Decision.Allow, guard.decide(INSTAGRAM))
         repeat(3) { sessions.settle() }
 
         val history = sessions.history.first()
@@ -105,20 +111,41 @@ class SessionFlowTest {
         sessions.settle()
         withTimeout(5_000) { sessions.active.first { it?.timer?.bootCount == 4 } }
         assertEquals(9 * MINUTE, signals.lastRemainingMs)
-        assertNotNull(guard.onAppInFront(INSTAGRAM))
+        assertEquals(STRICT_BLOCK, guard.decide(INSTAGRAM))
         pass(9 * MINUTE)
-        assertNull(guard.onAppInFront(INSTAGRAM))
+        assertEquals(Decision.Allow, guard.decide(INSTAGRAM))
     }
 
     @Test fun `attempts are stored with the session`() = runBlocking {
         startStrict()
-        val verdict = guard.onAppInFront(INSTAGRAM)!!
-        assertTrue(verdict.isNewAttempt)
-        sessions.recordAttempt(verdict.sessionId, INSTAGRAM)
-        assertFalse(guard.onAppInFront(INSTAGRAM)!!.isNewAttempt)
+        sessions.recordAttempt(guard.newAttempt(INSTAGRAM)!!, INSTAGRAM)
+        assertNull(guard.newAttempt(INSTAGRAM))
         pass(15 * MINUTE)
         sessions.settle()
         assertEquals(1, sessions.history.first().single().attempts)
+    }
+
+    @Test fun `discipline works without a session, and strict takes over while one runs`() = runBlocking {
+        assertEquals(Decision.Allow, guard.decide(INSTAGRAM))
+        modes.value = ModeSettings(StudyMode.DISCIPLINE, mapOf("game" to DisciplineRule.DailyLimit(20)))
+        assertEquals(Decision.WatchShortVideos, guard.decide(INSTAGRAM))
+        assertEquals(Decision.AllowUntilLimit(20 * MINUTE), guard.decide("game"))
+        assertNull("attempts belong to sessions", guard.newAttempt(INSTAGRAM))
+
+        startStrict()
+        assertEquals(STRICT_BLOCK, guard.decide(INSTAGRAM))
+        assertEquals("only what was ticked is blocked", Decision.Allow, guard.decide("game"))
+        pass(15 * MINUTE)
+        assertEquals(Decision.WatchShortVideos, guard.decide(INSTAGRAM))
+    }
+
+    @Test fun `a discipline session can be ended`() = runBlocking {
+        assertTrue(sessions.start("RAG", StudyMode.DISCIPLINE, 15 * MINUTE, emptySet()))
+        pass(5 * MINUTE)
+        assertTrue(sessions.endEarly())
+        val ended = sessions.history.first().single().session
+        assertEquals(SessionStatus.ENDED_EARLY, ended.status)
+        assertEquals(5 * MINUTE, ended.durationMs)
     }
 
     private class RecordingSignals : SessionSignals {
