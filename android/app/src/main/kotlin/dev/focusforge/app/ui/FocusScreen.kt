@@ -51,7 +51,9 @@ fun FocusScreen(
     var minutes by rememberSaveable { mutableIntStateOf(15) }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            // Room below for the mic button.
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SetupPanel(

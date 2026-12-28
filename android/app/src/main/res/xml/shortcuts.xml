@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="voice"
+        android:icon="@drawable/ic_shortcut_voice"
+        android:shortcutShortLabel="@string/voice_label">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="dev.focusforge.app.voice.VoiceActivity"
+            android:targetPackage="dev.focusforge.app" />
+    </shortcut>
+</shortcuts>

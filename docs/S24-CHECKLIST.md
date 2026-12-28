@@ -81,6 +81,17 @@ If 10 or 12 fails, note the app's version. Until it is fixed, tap the app under 
 | 26 | After it ends, look at today's focus time | 30 min more, not 35 | |
 | 27 | Start a stopwatch, remove the app from recent apps, open it again and tap Stop | It kept counting | |
 
+## Voice control
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| 28 | On Focus, tap the mic and allow the microphone. Say "start normal for 2 minutes" | It starts and answers aloud | |
+| 29 | Tap the mic and ask "how much time is left?" | It says the time | |
+| 30 | Say "start strict for 25 minutes, topic RAG", then tap Cancel | It shows Strict, 25 minutes, RAG, and does not start | |
+| 31 | Say the same and wait 5 seconds, then say "stop" | It starts, and refuses to stop | |
+| 32 | Edit the quick settings panel, add Talk to FocusForge and tap it from another app | The panel opens over that app | |
+| 33 | Turn on flight mode and ask for the time left | Note whether it works offline | |
+
 ## Later
 
 - Sync twice without duplicates: step 4.

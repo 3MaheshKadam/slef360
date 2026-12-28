@@ -78,6 +78,18 @@ Written and tested with simulated Android, not yet on the phone.
 - A stopwatch runs in Normal Mode, because it has no end to hold on to. It stops by itself after 6 hours.
 - As with every session, a stricter routine takes over from a running timer.
 
+### Voice control
+
+Written and tested with a pretend speech recognition, not yet with a real voice or on the phone.
+
+- The microphone is on only while the voice panel shows "Listening". There is no wake word.
+- It uses the phone's own speech recognition: the kind that works on the phone if there is one, otherwise
+  the usual service, which may send the recording to its maker, such as Google or Samsung.
+- Voice can do no more than the buttons, so it cannot end a Discipline or Strict session. Before it
+  starts one, it shows what it understood for 5 seconds with a Cancel button.
+- Without a length it uses 25 minutes, without a mode Normal. The longest session is 6 hours.
+- Commands are in English. The same commands are meant to serve WhatsApp later.
+
 ### Routines
 
 Written and tested with simulated Android, not yet on the phone.
@@ -92,4 +104,4 @@ Written and tested with simulated Android, not yet on the phone.
 
 ## Next
 
-Follow [TASKS.md](TASKS.md). Next is voice control (task 28). A day with a routine on (task 12) is still open.
+Follow [TASKS.md](TASKS.md). Next is the web dashboard and sync (tasks 19 to 25). A day with a routine on (task 12) is still open.

@@ -43,7 +43,7 @@ Interview practice and reports
 
 Voice control (added by the owner, not in the original plan)
 
-- [ ] 28. A mic button in the app and one in quick settings: start a mode, a Pomodoro or a routine, ask
+- [x] 28. A mic button on Focus, in quick settings and as a home screen shortcut: start a mode, a Pomodoro or a routine, ask
   for the time left or today's study time, and hear the answer. It cannot end a Strict or Discipline
   session. No wake word, so the microphone is never always on
 

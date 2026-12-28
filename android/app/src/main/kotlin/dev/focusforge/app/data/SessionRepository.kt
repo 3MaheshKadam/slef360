@@ -81,6 +81,9 @@ class SessionRepository @Inject constructor(
         }
     }
 
+    /** Read from storage, because [active] may not have loaded yet right after the app starts. */
+    suspend fun current(): SessionRow? = dao.active()
+
     fun remaining(session: SessionRow): Long = session.timer.remainingMs(clock.read())
 
     fun attempts(sessionId: String): Flow<Int> = dao.observeAttempts(sessionId)

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -26,10 +27,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.focusforge.app.R
+import dev.focusforge.app.voice.VoiceActivity
 import dev.focusforge.core.StudyMode
 
 @AndroidEntryPoint
@@ -69,6 +73,7 @@ private fun App(
     routines: RoutineViewModel,
     progress: ProgressViewModel,
 ) {
+    val context = LocalContext.current
     val tracks by study.tracks.collectAsStateWithLifecycle()
     var mode by rememberSaveable { mutableStateOf(StudyMode.NORMAL) }
     val permissions by model.permissions.collectAsStateWithLifecycle()
@@ -97,6 +102,13 @@ private fun App(
                         },
                         label = { Text(it.label) },
                     )
+                }
+            }
+        },
+        floatingActionButton = {
+            if (tab == Page.FOCUS) {
+                FloatingActionButton(onClick = { context.startActivity(VoiceActivity.intent(context)) }) {
+                    Icon(painterResource(R.drawable.ic_mic), stringResource(R.string.voice_label))
                 }
             }
         },
