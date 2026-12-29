@@ -3,5 +3,6 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  test: { include: ["test/**/*.test.ts"] },
+  // One file at a time, because they share one database.
+  test: { include: ["test/**/*.test.ts"], fileParallelism: false },
 });

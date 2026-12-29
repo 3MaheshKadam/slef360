@@ -21,56 +21,210 @@ enum StudyMode {
 enum SessionStatus {
   COMPLETED
   ENDED_EARLY
+  REPLACED
 }
 
 model User {
-  id          String         @id @default(uuid()) @db.Uuid
-  email       String         @unique
-  displayName String?
-  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
-  tracks      StudyTrack[]
-  sessions    FocusSession[]
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String         @unique
+  name          String
+  emailVerified Boolean        @default(false)
+  image         String?
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
+  authSessions  AuthSession[]
+  accounts      Account[]
+  phones        Phone[]
+  phoneLinks    PhoneLink[]
+  settings      StudySettings?
+  tracks        Track[]
+  topics        Topic[]
+  sessions      FocusSession[]
+  routines      Routine[]
+  days          PhoneDay[]
+  edits         Edit[]
 }
 
-model StudyTrack {
-  id        String         @id @default(uuid()) @db.Uuid
-  userId    String         @db.Uuid
-  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  createdAt DateTime       @default(now()) @db.Timestamptz(3)
-  topics    Topic[]
-  sessions  FocusSession[]
+// The next three belong to the sign-in library, Better Auth.
 
-  @@unique([userId, name])
+/// A signed-in browser. Not a study session.
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  userId                String    @db.Uuid
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+/// The connected phone. Only a hash of its token is kept.
+model Phone {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  tokenHash  String    @unique
+  timeZone   String    @default("UTC")
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  lastSyncAt DateTime? @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+/// A code that the phone may exchange once, within minutes, for its token.
+model PhoneLink {
+  codeHash  String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge String
+  phoneName String
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+// Study records. The phone makes the ids, and each key starts with the owner. So an upload that is
+// repeated updates the same row, and no upload can touch a row of someone else.
+
+model StudySettings {
+  userId       String @id @db.Uuid
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyMinutes Int
+  careerGoal   String
+}
+
+model Track {
+  userId    String   @db.Uuid
+  id        String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @db.Timestamptz(3)
+  topics    Topic[]
+
+  @@id([userId, id])
 }
 
 model Topic {
-  id       String         @id @default(uuid()) @db.Uuid
-  trackId  String         @db.Uuid
-  track    StudyTrack     @relation(fields: [trackId], references: [id], onDelete: Cascade)
-  name     String
-  sessions FocusSession[]
+  userId         String  @db.Uuid
+  id             String  @db.Uuid
+  user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trackId        String  @db.Uuid
+  track          Track   @relation(fields: [userId, trackId], references: [userId, id], onDelete: Cascade)
+  name           String
+  notes          String
+  resources      String
+  exercise       String
+  recallQuestion String
+  isWeak         Boolean
+  /// The local day of the next revision, counted from 1970-01-01. Null when none is planned.
+  dueDay         Int?
 
-  @@unique([trackId, name])
+  @@id([userId, id])
+  @@index([userId, trackId])
 }
 
-/// A finished session. The id is created on the phone, so uploading the same
-/// session twice updates one row and never creates a duplicate.
+/// A finished session. It keeps the topic's name, so that it stays readable after the topic is deleted.
 model FocusSession {
-  id             String        @id @db.Uuid
-  userId         String        @db.Uuid
-  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  trackId        String?       @db.Uuid
-  track          StudyTrack?   @relation(fields: [trackId], references: [id], onDelete: SetNull)
-  topicId        String?       @db.Uuid
-  topic          Topic?        @relation(fields: [topicId], references: [id], onDelete: SetNull)
-  mode           StudyMode
-  status         SessionStatus
-  startedAt      DateTime      @db.Timestamptz(3)
-  endedAt        DateTime      @db.Timestamptz(3)
-  plannedSeconds Int
-  attemptCount   Int           @default(0)
-  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  userId          String        @db.Uuid
+  id              String        @db.Uuid
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic           String
+  topicId         String?       @db.Uuid
+  mode            StudyMode
+  status          SessionStatus
+  startedAt       DateTime      @db.Timestamptz(3)
+  endedAt         DateTime      @db.Timestamptz(3)
+  /// The day it started on where the phone was, counted from 1970-01-01.
+  day             Int
+  /// Without breaks.
+  focusSeconds    Int
+  attempts        Int
+  theoryMinutes   Int?
+  practiceMinutes Int?
+  confidence      Int?
 
-  @@index([userId, startedAt])
+  @@id([userId, id])
+  @@index([userId, day])
+}
+
+model Routine {
+  userId      String    @db.Uuid
+  id          String    @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  /// Monday is bit 0.
+  dayBits     Int
+  startMinute Int
+  endMinute   Int
+  mode        StudyMode
+  isOn        Boolean
+
+  @@id([userId, id])
+}
+
+/// Phone use on one day, in totals only. Which apps were used never leaves the phone.
+model PhoneDay {
+  userId             String @db.Uuid
+  day                Int
+  user               User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productiveMinutes  Int
+  distractingMinutes Int
+  otherMinutes       Int
+
+  @@id([userId, day])
+}
+
+/// A change made on the web that waits for the phone. The phone decides, and then uploads the record.
+model Edit {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  target    String
+  /// Empty for the settings, of which there is one.
+  targetId  String
+  field     String
+  /// JSON values. [before] is what the web showed, so the phone can tell if it changed since.
+  before    Json
+  after     Json
+  /// The phone had changed the same field, and kept its own value.
+  refused   Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, target, targetId, field])
 }

@@ -1,7 +1,16 @@
 openapi: 3.1.0
 info:
   title: FocusForge API
-  version: 0.1.0
+  version: 0.2.0
+  description: |
+    The phone is the source of truth. It uploads finished records and applies edits made on the web.
+    Every record has an id made by the phone and belongs to the phone's owner, so sending it again only
+    updates it. Times are milliseconds since 1970 in UTC. Days are whole days since 1970-01-01 where the
+    phone is.
+
+    To connect, the phone opens `/connect?challenge=…&phone=…` in the browser, where the challenge is the
+    SHA-256 of a secret verifier, in base64url. After the user has signed in and agreed, the browser opens
+    `focusforge://connect?code=…`. The phone exchanges the code and the verifier for its token.
 paths:
   /api/v1/health:
     get:
@@ -17,7 +26,67 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Health" }
+  /api/v1/phone:
+    post:
+      summary: Exchange a code for the phone's token
+      description: A code works once and for 5 minutes. A new phone replaces the one before.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, verifier]
+              properties:
+                code: { type: string }
+                verifier: { type: string, minLength: 43, maxLength: 128 }
+      responses:
+        "200":
+          description: Connected
+          content:
+            application/json:
+              schema: { type: object, required: [token], properties: { token: { type: string } } }
+        "400": { $ref: "#/components/responses/Problem" }
+    delete:
+      summary: Disconnect the phone. Its records stay.
+      security: [{ phone: [] }]
+      responses:
+        "200": { description: Disconnected }
+        "401": { $ref: "#/components/responses/Problem" }
+  /api/v1/sync:
+    post:
+      summary: Send changed records and answers to edits, and get the edits that wait
+      description: |
+        Saves all of a request or nothing. Send a track before or together with its topics. The phone
+        repeats the call until no edits are left.
+      security: [{ phone: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Sync" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [edits]
+                properties:
+                  edits: { type: array, items: { $ref: "#/components/schemas/Edit" } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401":
+          description: The phone is no longer connected.
 components:
+  securitySchemes:
+    phone: { type: http, scheme: bearer }
+  responses:
+    Problem:
+      description: Refused
+      content:
+        application/json:
+          schema: { type: object, required: [error], properties: { error: { type: string } } }
   schemas:
     Health:
       type: object
@@ -27,3 +96,112 @@ components:
         service: { type: string, const: focusforge-web }
         database: { type: string, enum: [ok, not_configured, unreachable] }
         time: { type: string, format: date-time }
+    Mode: { type: string, enum: [NORMAL, DISCIPLINE, STRICT] }
+    Sync:
+      type: object
+      description: Only what changed since the last successful call. At most 500 entries in each list.
+      required: [timeZone]
+      properties:
+        timeZone: { type: string, examples: [Asia/Kolkata] }
+        settings:
+          type: [object, "null"]
+          required: [dailyMinutes, careerGoal]
+          properties:
+            dailyMinutes: { type: integer }
+            careerGoal: { type: string }
+        tracks:
+          type: array
+          items:
+            type: object
+            required: [id, name, createdAt]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              createdAt: { type: integer }
+        topics:
+          type: array
+          items:
+            type: object
+            required: [id, trackId, name, notes, resources, exercise, recallQuestion, isWeak]
+            properties:
+              id: { type: string, format: uuid }
+              trackId: { type: string, format: uuid }
+              name: { type: string }
+              notes: { type: string }
+              resources: { type: string }
+              exercise: { type: string }
+              recallQuestion: { type: string }
+              isWeak: { type: boolean }
+              dueDay: { type: [integer, "null"] }
+        sessions:
+          type: array
+          items:
+            type: object
+            required: [id, topic, mode, status, startedAt, endedAt, day, focusSeconds, attempts]
+            properties:
+              id: { type: string, format: uuid }
+              topic: { type: string }
+              topicId: { type: [string, "null"], format: uuid }
+              mode: { $ref: "#/components/schemas/Mode" }
+              status: { type: string, enum: [COMPLETED, ENDED_EARLY, REPLACED] }
+              startedAt: { type: integer }
+              endedAt: { type: integer }
+              day: { type: integer }
+              focusSeconds: { type: integer, description: Without breaks }
+              attempts: { type: integer }
+              review:
+                type: [object, "null"]
+                required: [theoryMinutes, practiceMinutes, confidence]
+                properties:
+                  theoryMinutes: { type: integer }
+                  practiceMinutes: { type: integer }
+                  confidence: { type: integer, minimum: 1, maximum: 5 }
+        routines:
+          type: array
+          items:
+            type: object
+            required: [id, name, dayBits, startMinute, endMinute, mode, isOn]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              dayBits: { type: integer, description: Monday is bit 0 }
+              startMinute: { type: integer }
+              endMinute: { type: integer }
+              mode: { $ref: "#/components/schemas/Mode" }
+              isOn: { type: boolean }
+        days:
+          type: array
+          description: Phone use in totals. App names are never sent.
+          items:
+            type: object
+            required: [day, productiveMinutes, distractingMinutes, otherMinutes]
+            properties:
+              day: { type: integer }
+              productiveMinutes: { type: integer }
+              distractingMinutes: { type: integer }
+              otherMinutes: { type: integer }
+        deleted:
+          type: object
+          properties:
+            tracks: { type: array, items: { type: string, format: uuid } }
+            topics: { type: array, items: { type: string, format: uuid } }
+            routines: { type: array, items: { type: string, format: uuid } }
+        editResults:
+          type: array
+          items:
+            type: object
+            required: [id, applied]
+            properties:
+              id: { type: string, format: uuid }
+              applied: { type: boolean, description: False when the phone changed the same field and kept its own value }
+    Edit:
+      type: object
+      description: One field changed on the web. Sessions cannot be edited, so no edit can shorten one.
+      required: [id, target, targetId, field, before, after]
+      properties:
+        id: { type: string, format: uuid }
+        target: { type: string, enum: [settings, topic, routine] }
+        targetId: { type: string, description: Empty for the settings }
+        field: { type: string, enum: [dailyMinutes, careerGoal, name, notes, resources, exercise, recallQuestion, isOn] }
+        before: { type: [string, integer, boolean] }
+        after: { type: [string, integer, boolean] }
