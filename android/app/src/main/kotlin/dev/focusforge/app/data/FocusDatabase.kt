@@ -16,6 +16,8 @@ import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import dev.focusforge.app.sync.SyncedDao
+import dev.focusforge.app.sync.SyncedRow
 import dev.focusforge.core.Pomodoro
 import dev.focusforge.core.PomodoroPhase
 import dev.focusforge.core.SessionTimer
@@ -216,8 +218,9 @@ interface SessionDao {
         RoutineRow::class,
         UsageDayRow::class,
         BlockRow::class,
+        SyncedRow::class,
     ],
-    version = 7,
+    version = 8,
     autoMigrations = [
         AutoMigration(1, 2),
         AutoMigration(2, 3),
@@ -225,6 +228,7 @@ interface SessionDao {
         AutoMigration(4, 5),
         AutoMigration(5, 6),
         AutoMigration(6, 7),
+        AutoMigration(7, 8),
     ],
 )
 @TypeConverters(Converters::class)
@@ -234,4 +238,5 @@ abstract class FocusDatabase : RoomDatabase() {
     abstract fun interviews(): InterviewDao
     abstract fun routines(): RoutineDao
     abstract fun usage(): UsageDao
+    abstract fun synced(): SyncedDao
 }

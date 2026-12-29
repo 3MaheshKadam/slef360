@@ -21,6 +21,9 @@ import dev.focusforge.app.data.StudyDao
 import dev.focusforge.app.data.UsageDao
 import dev.focusforge.app.block.AndroidRoutineAlarm
 import dev.focusforge.app.block.AndroidSessionSignals
+import dev.focusforge.app.sync.Cloud
+import dev.focusforge.app.sync.HttpCloud
+import dev.focusforge.app.sync.SyncedDao
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -51,6 +54,12 @@ object AppModule {
 
     @Provides
     fun usageDao(database: FocusDatabase): UsageDao = database.usage()
+
+    @Provides
+    fun syncedDao(database: FocusDatabase): SyncedDao = database.synced()
+
+    @Provides
+    fun cloud(cloud: HttpCloud): Cloud = cloud
 
     @Provides
     fun routineAlarm(alarm: AndroidRoutineAlarm): RoutineAlarm = alarm

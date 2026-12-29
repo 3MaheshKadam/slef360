@@ -90,6 +90,21 @@ Written and tested with a pretend speech recognition, not yet with a real voice 
 - Without a length it uses 25 minutes, without a mode Normal. The longest session is 6 hours.
 - Commands are in English. The same commands are meant to serve WhatsApp later.
 
+### Web dashboard and sync
+
+Tested together on one computer: the real app code connected to the real site with a real database,
+synced twice without duplicates, and took over an edit made on the web. Not yet online, on the phone or
+with a real Google sign-in.
+
+- Nothing is sent before the user connects. Then: finished sessions, topics with notes, goals, routines
+  and screen time totals per day. App names and screen content never leave the phone.
+- The phone is the only source of truth. A web edit waits until the phone applies it. If the same field
+  changed on the phone too, the phone's value stays.
+- Only goals, topic texts and a routine's switch can be edited on the web. None of them touches a running session.
+- It syncs about every 30 minutes, when there is a network and the battery is not low. Android picks the moment.
+- Only the Google accounts listed in the server's settings can sign in. One phone per account.
+- Disconnecting stops sending. What was already sent stays on the dashboard until the account's data is deleted.
+
 ### Routines
 
 Written and tested with simulated Android, not yet on the phone.
@@ -104,4 +119,4 @@ Written and tested with simulated Android, not yet on the phone.
 
 ## Next
 
-Follow [TASKS.md](TASKS.md). Next is the web dashboard and sync (tasks 19 to 25). A day with a routine on (task 12) is still open.
+Follow [TASKS.md](TASKS.md). Next is putting the dashboard online ([steps](WEB-SETUP.md)) and connecting the phone (tasks 19, 25 and 26). A day with a routine on (task 12) is still open.

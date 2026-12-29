@@ -1,5 +1,6 @@
 package dev.focusforge.app.ui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,6 +23,7 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,11 +45,18 @@ class MainActivity : ComponentActivity() {
     private val interviews: InterviewViewModel by viewModels()
     private val progress: ProgressViewModel by viewModels()
     private val routines: RoutineViewModel by viewModels()
+    private val sync: SyncViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FocusTheme { App(model, study, interviews, routines, progress) } }
+        if (savedInstanceState == null) intent.data?.let(sync::onReturn)
+        setContent { FocusTheme { App(model, study, interviews, routines, progress, sync) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.data?.let(sync::onReturn)
     }
 
     override fun onResume() {
@@ -72,6 +81,7 @@ private fun App(
     interviews: InterviewViewModel,
     routines: RoutineViewModel,
     progress: ProgressViewModel,
+    sync: SyncViewModel,
 ) {
     val context = LocalContext.current
     val tracks by study.tracks.collectAsStateWithLifecycle()
@@ -83,6 +93,14 @@ private fun App(
     val theme by model.theme.collectAsStateWithLifecycle()
     var showSessions by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableStateOf(Page.FOCUS) }
+    val cloud by sync.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        // Back from the browser: show how connecting went.
+        sync.returned.collect {
+            section = ProfileSection.SYNC
+            tab = Page.PROFILE
+        }
+    }
     Scaffold(
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
@@ -136,6 +154,7 @@ private fun App(
                         careerGoal = today?.targets?.careerGoal.orEmpty(),
                         trackCount = tracks.orEmpty().size,
                         blockedCount = settings.selected.size,
+                        syncNote = cloud.note,
                         theme = theme,
                         onTheme = model::setTheme,
                         onOpen = { section = it },
@@ -152,6 +171,7 @@ private fun App(
                                 "Questions", { InterviewScreen(interviews, tracks.orEmpty().map { it.track }) },
                             )
                             ProfileSection.APPS -> AppsScreen(model)
+                            ProfileSection.SYNC -> SyncScreen(sync)
                         }
                     }
                 }

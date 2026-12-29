@@ -12,7 +12,7 @@ The screenshots use sample data.
 |---|---|
 | `android/core` | The rules: timer, what is blocked, counting attempts, screen time. Plain Kotlin, no phone needed to test. |
 | `android/app` | The app: screens, storage, and the service that covers blocked apps. |
-| `web/` | Next.js and PostgreSQL. Only a health check and the database schema so far. |
+| `web/` | The dashboard: Next.js, PostgreSQL and Google sign-in. |
 | `contracts/` | The API that both sides follow. |
 | `docs/` | [Tasks](docs/TASKS.md), [progress](docs/PROGRESS.md) and the [S24 test checklist](docs/S24-CHECKLIST.md). |
 
@@ -27,6 +27,13 @@ cd android
 ```
 
 See [web/README.md](web/README.md) for the web part.
+
+## Sync
+
+Off until you connect the phone to your own dashboard ([setup](docs/WEB-SETUP.md)). It then sends finished
+sessions, topics with notes, goals, routines and daily screen time totals, never app names or what is on
+the screen. The phone keeps the original of everything. Changes made on the web wait until the phone takes
+them over, and none of them can end or shorten a session. Blocking works without it.
 
 ## How blocking works
 

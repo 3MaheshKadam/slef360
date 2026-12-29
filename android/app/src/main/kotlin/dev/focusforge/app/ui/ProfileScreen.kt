@@ -23,6 +23,7 @@ enum class ProfileSection(val label: String, @param:DrawableRes val icon: Int) {
     TIMERS("Timers", R.drawable.ic_tab_timer),
     STUDY("Study", R.drawable.ic_tab_study),
     APPS("Apps", R.drawable.ic_tab_apps),
+    SYNC("Sync", R.drawable.ic_tab_sync),
 }
 
 /** What is set up once and then used by the other pages. [open] is null on the list itself. */
@@ -32,6 +33,7 @@ fun ProfileScreen(
     careerGoal: String,
     trackCount: Int,
     blockedCount: Int,
+    syncNote: String,
     theme: ThemeChoice?,
     onTheme: (ThemeChoice) -> Unit,
     onOpen: (ProfileSection?) -> Unit,
@@ -47,6 +49,7 @@ fun ProfileScreen(
                             ProfileSection.TIMERS -> "Pomodoro and stopwatch"
                             ProfileSection.STUDY -> count(trackCount, "track")
                             ProfileSection.APPS -> "${count(blockedCount, "app")} ticked"
+                            ProfileSection.SYNC -> syncNote
                         },
                         it.icon,
                     ) { onOpen(it) }

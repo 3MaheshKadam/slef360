@@ -92,6 +92,14 @@ If 10 or 12 fails, note the app's version. Until it is fixed, tap the app under 
 | 32 | Edit the quick settings panel, add Talk to FocusForge and tap it from another app | The panel opens over that app | |
 | 33 | Turn on flight mode and ask for the time left | Note whether it works offline | |
 
-## Later
+## Web dashboard
 
-- Sync twice without duplicates: step 4.
+First put it online: [WEB-SETUP.md](WEB-SETUP.md).
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| 34 | Profile, Sync: type the dashboard address, tap Connect, sign in and agree | The app opens and shows the last sync | |
+| 35 | Tap Sync now twice and compare the sessions and study time with Progress | Same numbers, nothing twice | |
+| 36 | Change a topic's notes on the web, then tap Sync now | The new notes are in Study | |
+| 37 | Start Strict for 15 minutes, switch its routine off on the web and sync | The session runs to its end | |
+| 38 | Leave it a day | It synced by itself, and battery use looks normal | |

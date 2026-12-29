@@ -49,13 +49,13 @@ Voice control (added by the owner, not in the original plan)
 
 ## Step 4: dashboard and release
 
-- [ ] 19. **You:** create free Neon and Vercel accounts and a Google sign-in client
-- [ ] 20. Google sign-in on the web, with each record tied to its owner
-- [ ] 21. Upload finished sessions safely, so sending twice never duplicates
-- [ ] 22. Sync from the phone about every 30 minutes, only with consent, showing the last sync time
-- [ ] 23. Edits from the web, which can never shorten a running Strict session
-- [ ] 24. Dashboard: study time, phone use, attempts, goals, streaks, revisions
-- [ ] 25. Put the web app online
+- [ ] 19. **You:** create a Google sign-in client (the Neon and Vercel accounts exist)
+- [x] 20. Google sign-in on the web, with each record tied to its owner
+- [x] 21. Upload finished sessions safely, so sending twice never duplicates
+- [x] 22. Sync from the phone about every 30 minutes, only with consent, showing the last sync time
+- [x] 23. Edits from the web, which can never shorten a running Strict session
+- [x] 24. Dashboard: study time, phone use, attempts, goals, streaks, revisions
+- [ ] 25. Put the web app online, following [WEB-SETUP.md](WEB-SETUP.md)
 - [ ] 26. **You:** sync twice and compare totals, then check battery use over a day
 - [ ] 27. Signed private APK. **You** keep the signing key safe
 
