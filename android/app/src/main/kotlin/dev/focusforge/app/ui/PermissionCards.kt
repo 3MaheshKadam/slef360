@@ -10,8 +10,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +25,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import dev.focusforge.app.R
 import dev.focusforge.app.block.PaymentPause
 
 private const val STEPS = 3
@@ -126,7 +132,10 @@ private fun Context.open(intent: Intent) {
 fun PayAction(permissions: Permissions, onPause: () -> Unit) {
     if (!permissions.blockerRunning) return
     var asking by rememberSaveable { mutableStateOf(false) }
-    InlineAction("Turn off blocker to pay") { asking = true }
+    TextButton({ asking = true }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+        Icon(painterResource(R.drawable.ic_pay), contentDescription = null)
+        Text("Pay", Modifier.padding(start = 8.dp))
+    }
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },

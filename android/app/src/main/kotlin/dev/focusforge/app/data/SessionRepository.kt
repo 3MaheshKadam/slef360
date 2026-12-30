@@ -102,7 +102,7 @@ class SessionRepository @Inject constructor(
             val now = clock.read()
             val session = SessionRow(
                 id = UUID.randomUUID().toString(),
-                topic = topic.trim().ifEmpty { "Study session" },
+                topic = topic.trim().ifEmpty { NO_TOPIC },
                 mode = mode,
                 status = SessionStatus.ACTIVE,
                 startedAtMs = now.wallMs,
@@ -195,8 +195,11 @@ class SessionRepository @Inject constructor(
     /** When each distraction since [fromMs] was stopped. */
     fun stoppedSince(fromMs: Long): Flow<List<Long>> = dao.observeStopped(fromMs)
 
-    private companion object {
+    companion object {
+        /** The name of a session without a topic. */
+        const val NO_TOPIC = "Study session"
+
         /** A forgotten stopwatch stops here, so that it cannot fill the history with a whole night. */
-        const val STOPWATCH_LIMIT_MS = 6 * 3_600_000L
+        private const val STOPWATCH_LIMIT_MS = 6 * 3_600_000L
     }
 }

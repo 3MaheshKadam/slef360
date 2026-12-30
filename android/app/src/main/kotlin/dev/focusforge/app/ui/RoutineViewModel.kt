@@ -32,10 +32,10 @@ class RoutineViewModel @Inject constructor(private val runner: RoutineRunner) : 
     }
 
 
-    /** "Python and DSA, Tue 29 Dec, 6:00 AM", or null without routines. */
+    /** "Python and DSA, tomorrow 6:00 AM", or null without routines. */
     fun nextLabel(routines: List<RoutineRow>): String? {
         val next = runner.next(routines) ?: return null
-        return "${routines.first { it.id == next.routineId }.name}, ${dayAndTime(next.startMs)}"
+        return "${routines.first { it.id == next.routineId }.name}, ${soon(next.startMs)}"
     }
 
     companion object {

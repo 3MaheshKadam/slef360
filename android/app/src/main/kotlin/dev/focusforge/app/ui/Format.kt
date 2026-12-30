@@ -36,6 +36,17 @@ fun clockTime(ms: Long): String = format(ms, "h:mm a")
 
 fun dayAndTime(ms: Long): String = format(ms, "EEE d MMM, h:mm a")
 
+/** For a time in the next days. */
+fun soon(ms: Long): String {
+    val zone = ZoneId.systemDefault()
+    val away = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay() - LocalDate.now(zone).toEpochDay()
+    return when (away) {
+        0L -> "today ${clockTime(ms)}"
+        1L -> "tomorrow ${clockTime(ms)}"
+        else -> dayAndTime(ms)
+    }
+}
+
 fun timeOfDay(minute: Int): String =
     DateTimeFormatter.ofPattern("h:mm a").format(LocalTime.ofSecondOfDay(minute * 60L))
 
