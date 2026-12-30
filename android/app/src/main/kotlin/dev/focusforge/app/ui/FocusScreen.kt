@@ -86,6 +86,7 @@ fun FocusScreen(
                 }
             }
         }
+        PayAction(permissions, model::pauseForPayment)
     }
 }
 

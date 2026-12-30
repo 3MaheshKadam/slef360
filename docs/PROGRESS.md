@@ -105,6 +105,16 @@ with a real Google sign-in.
 - Only the Google accounts listed in the server's settings can sign in. One phone per account.
 - Disconnecting stops sending. What was already sent stays on the dashboard until the account's data is deleted.
 
+### Payment pause
+
+Tested with simulated Android, not yet with Google Pay on the phone.
+
+- [Google Pay in India](https://support.google.com/pay/india/answer/17165523?hl=en) blocks payments while an
+  app it does not know has Accessibility. FocusForge is installed from a file, so it counts as one.
+- "Turn off blocker to pay" really switches the permission off. Android lets only the user switch it on again,
+  so a notification leads back to the setting and rings after 5 minutes.
+- It works in every mode. A running session goes on, and its history shows how long the blocker was off.
+
 ### Routines
 
 Written and tested with simulated Android, not yet on the phone.

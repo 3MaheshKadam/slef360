@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.focusforge.app.block.FocusAccessibilityService
+import dev.focusforge.app.block.PaymentPause
 import dev.focusforge.app.data.Appearance
 import dev.focusforge.app.data.FinishedSession
 import dev.focusforge.app.data.InstalledApp
@@ -39,6 +40,8 @@ data class Permissions(
     val accessibilityOn: Boolean = false,
     /** Switched on, and Android has the blocker connected. */
     val blockerRunning: Boolean = false,
+    /** When the user switched the blocker off to pay. */
+    val pausedSinceMs: Long? = null,
     val usageAccess: Boolean = false,
     val notifications: Boolean = false,
 )
@@ -52,6 +55,7 @@ class MainViewModel @Inject constructor(
     private val installedApps: InstalledApps,
     private val usageReader: UsageReader,
     private val appearance: Appearance,
+    private val pause: PaymentPause,
 ) : ViewModel() {
     val session: StateFlow<SessionRow?> = sessions.active
     val remainingMs: StateFlow<Long?> = sessions.remainingMs.whileVisible(null)
@@ -64,8 +68,8 @@ class MainViewModel @Inject constructor(
 
     private val granted = MutableStateFlow(readPermissions())
     val permissions: StateFlow<Permissions> =
-        combine(granted, FocusAccessibilityService.running) { granted, running ->
-            granted.copy(blockerRunning = running)
+        combine(granted, FocusAccessibilityService.running, pause.open) { granted, running, open ->
+            granted.copy(blockerRunning = running, pausedSinceMs = open?.fromMs.takeUnless { running })
         }.whileVisible(granted.value.copy(blockerRunning = FocusAccessibilityService.running.value))
 
     val modeSettings: StateFlow<ModeSettings> = modes.settings
@@ -117,6 +121,14 @@ class MainViewModel @Inject constructor(
         val blocked = if (mode == StudyMode.STRICT) selected.value.orEmpty() else emptySet()
         if (mode == StudyMode.STRICT && blocked.isEmpty()) return
         viewModelScope.launch { start(blocked) }
+    }
+
+    /** Android needs a moment to take the permission away, so read it again afterwards. */
+    fun pauseForPayment() {
+        viewModelScope.launch {
+            pause.start()
+            refresh()
+        }
     }
 
     fun endEarly() {

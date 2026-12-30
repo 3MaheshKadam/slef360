@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.focusforge.app.R
+import dev.focusforge.app.block.PaymentPause
 import dev.focusforge.app.voice.VoiceActivity
 import dev.focusforge.core.StudyMode
 
@@ -50,13 +51,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) intent.data?.let(sync::onReturn)
+        if (savedInstanceState == null) answer(intent)
         setContent { FocusTheme { App(model, study, interviews, routines, progress, sync) } }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        answer(intent)
+    }
+
+    private fun answer(intent: Intent) {
         intent.data?.let(sync::onReturn)
+        if (intent.action == PaymentPause.ACTION_TURN_ON) PaymentPause.openSwitch(this)
     }
 
     override fun onResume() {

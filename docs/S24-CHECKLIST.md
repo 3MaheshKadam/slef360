@@ -92,6 +92,14 @@ If 10 or 12 fails, note the app's version. Until it is fixed, tap the app under 
 | 32 | Edit the quick settings panel, add Talk to FocusForge and tap it from another app | The panel opens over that app | |
 | 33 | Turn on flight mode and ask for the time left | Note whether it works offline | |
 
+## Payment pause
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| 39 | On Focus, tap Turn off blocker to pay and confirm, then open Google Pay | It lets you pay | |
+| 40 | Wait 5 minutes with the blocker off | The reminder rings. Tapping it opens the page with the switch | |
+| 41 | Switch FocusForge app blocker on again | The reminder disappears and blocking works | |
+
 ## Web dashboard
 
 First put it online: [WEB-SETUP.md](WEB-SETUP.md).

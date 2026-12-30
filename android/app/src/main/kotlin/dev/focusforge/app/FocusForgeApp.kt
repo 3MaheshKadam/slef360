@@ -12,6 +12,7 @@ import dagger.hilt.components.SingletonComponent
 import dev.focusforge.app.data.AndroidPhoneClock
 import dev.focusforge.app.data.FocusDatabase
 import dev.focusforge.app.data.InterviewDao
+import dev.focusforge.app.data.PauseDao
 import dev.focusforge.app.data.PhoneClock
 import dev.focusforge.app.data.RoutineAlarm
 import dev.focusforge.app.data.RoutineDao
@@ -57,6 +58,9 @@ object AppModule {
 
     @Provides
     fun syncedDao(database: FocusDatabase): SyncedDao = database.synced()
+
+    @Provides
+    fun pauseDao(database: FocusDatabase): PauseDao = database.pauses()
 
     @Provides
     fun cloud(cloud: HttpCloud): Cloud = cloud

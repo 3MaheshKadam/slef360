@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -45,6 +46,7 @@ class FocusAccessibilityService : AccessibilityService() {
     @Inject lateinit var modes: ModeStore
     @Inject lateinit var usage: UsageReader
     @Inject lateinit var diary: UsageDiary
+    @Inject lateinit var pause: PaymentPause
     @Inject lateinit var appScope: CoroutineScope
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -53,7 +55,9 @@ class FocusAccessibilityService : AccessibilityService() {
     private val shortVideoExit = ShortVideoExit()
 
     override fun onServiceConnected() {
+        connected = this
         _running.value = true
+        appScope.launch { pause.end() }
         watcher?.cancel()
         watcher = scope.launch {
             launch { followRoutines() }
@@ -180,12 +184,18 @@ class FocusAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
-        _running.value = false
+        disconnected()
         return super.onUnbind(intent)
     }
 
-    override fun onDestroy() {
+    private fun disconnected() {
+        if (connected !== this) return
+        connected = null
         _running.value = false
+    }
+
+    override fun onDestroy() {
+        disconnected()
         scope.cancel()
         super.onDestroy()
     }
@@ -193,9 +203,18 @@ class FocusAccessibilityService : AccessibilityService() {
     companion object {
         private const val DIARY_EVERY_MS = 6 * 60 * 60 * 1_000L
 
+        private var connected: FocusAccessibilityService? = null
         private val _running = MutableStateFlow(false)
 
         /** Whether Android has the service connected right now, not only switched on in settings. */
         val running: StateFlow<Boolean> = _running.asStateFlow()
+
+        /** Takes the permission away in Android's settings too. Returns false when it was not running. */
+        suspend fun switchOff(): Boolean = withContext(Dispatchers.Main) {
+            val service = connected ?: return@withContext false
+            service.disableSelf()
+            service.disconnected()
+            true
+        }
     }
 }

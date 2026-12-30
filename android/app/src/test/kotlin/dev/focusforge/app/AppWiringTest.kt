@@ -7,6 +7,7 @@ import android.view.accessibility.AccessibilityEvent
 import androidx.test.core.app.ApplicationProvider
 import dev.focusforge.app.block.BlockActivity
 import dev.focusforge.app.block.FocusAccessibilityService
+import dev.focusforge.app.block.PaymentPause
 import dev.focusforge.app.block.SettleReceiver
 import dev.focusforge.app.data.RoutineRow
 import dev.focusforge.app.data.SessionStatus
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -141,5 +143,38 @@ class AppWiringTest {
         app.sendBroadcast(Intent(app, SettleReceiver::class.java))
         waitFor("the end") { titles() == listOf("Session complete") }
         assertEquals(0, alarms.scheduledAlarms.size)
+    }
+
+    @Test fun `a payment pause switches the blocker off, reminds, and shows in the history`() {
+        val service = Robolectric.buildService(FocusAccessibilityService::class.java).create().get()
+        val sessions = service.sessions
+        fun connect() = AccessibilityService::class.java.getDeclaredMethod("onServiceConnected")
+            .apply { isAccessible = true }.invoke(service)
+        connect()
+        val alarms = shadowOf(app.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager)
+        val notifications = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+        fun off() = notifications.allNotifications.find { it.extras.getString("android.title") == "Blocker is off" }
+
+        service.appScope.launch { sessions.start("RAG", StudyMode.STRICT, 900_000, setOf("com.instagram.android")) }
+        waitFor("the session") { sessions.active.value != null && alarms.scheduledAlarms.size == 1 }
+        service.appScope.launch { service.pause.start() }
+        waitFor("the notification") { off() != null && alarms.scheduledAlarms.size == 2 }
+        assertFalse(FocusAccessibilityService.running.value)
+        assertEquals("the session goes on", StudyMode.STRICT, sessions.active.value?.mode)
+        assertEquals("paused", off()!!.channelId)
+
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(5))
+        app.sendBroadcast(Intent(app, SettleReceiver::class.java).setAction(PaymentPause.ACTION_REMIND))
+        waitFor("the reminder") { off()?.channelId == "pause_reminder" }
+
+        connect()
+        waitFor("the pause to end") { off() == null }
+        assertTrue(FocusAccessibilityService.running.value)
+        assertEquals("only the end of the session", 1, alarms.scheduledAlarms.size)
+
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(10))
+        app.sendBroadcast(Intent(app, SettleReceiver::class.java))
+        waitFor("the session to end") { sessions.active.value == null }
+        assertEquals(SessionStatus.COMPLETED, runBlocking { sessions.history.first() }.single().session.status)
     }
 }

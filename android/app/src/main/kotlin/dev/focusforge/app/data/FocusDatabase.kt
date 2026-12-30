@@ -130,6 +130,8 @@ data class SessionReviewRow(
 data class FinishedSession(
     @Embedded val session: SessionRow,
     val attempts: Int,
+    /** How long the blocker was off for a payment meanwhile. */
+    val pausedMs: Long,
     @Relation(parentColumn = "id", entityColumn = "sessionId") val review: SessionReviewRow?,
 )
 
@@ -152,7 +154,9 @@ interface SessionDao {
     @Transaction
     @Query(
         """
-        SELECT session.*, (SELECT COUNT(*) FROM attempt WHERE sessionId = session.id) AS attempts
+        SELECT session.*, (SELECT COUNT(*) FROM attempt WHERE sessionId = session.id) AS attempts,
+            (SELECT COALESCE(SUM(MIN(COALESCE(toMs, endedAtMs), endedAtMs) - MAX(fromMs, startedAtMs)), 0) FROM pause
+                WHERE fromMs < endedAtMs AND COALESCE(toMs, endedAtMs) > startedAtMs) AS pausedMs
         FROM session WHERE status != 'ACTIVE' ORDER BY startedAtMs DESC
         """,
     )
@@ -219,8 +223,9 @@ interface SessionDao {
         UsageDayRow::class,
         BlockRow::class,
         SyncedRow::class,
+        PauseRow::class,
     ],
-    version = 8,
+    version = 9,
     autoMigrations = [
         AutoMigration(1, 2),
         AutoMigration(2, 3),
@@ -229,6 +234,7 @@ interface SessionDao {
         AutoMigration(5, 6),
         AutoMigration(6, 7),
         AutoMigration(7, 8),
+        AutoMigration(8, 9),
     ],
 )
 @TypeConverters(Converters::class)
@@ -239,4 +245,5 @@ abstract class FocusDatabase : RoomDatabase() {
     abstract fun routines(): RoutineDao
     abstract fun usage(): UsageDao
     abstract fun synced(): SyncedDao
+    abstract fun pauses(): PauseDao
 }

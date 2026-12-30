@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import dagger.hilt.android.AndroidEntryPoint
 import dev.focusforge.app.data.RoutineRunner
+import dev.focusforge.app.data.SessionRepository
+import dev.focusforge.core.StudyMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -13,13 +15,20 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class SettleReceiver : BroadcastReceiver() {
     @Inject lateinit var routines: RoutineRunner
+    @Inject lateinit var sessions: SessionRepository
+    @Inject lateinit var pause: PaymentPause
     @Inject lateinit var scope: CoroutineScope
 
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         scope.launch {
             try {
+                val before = sessions.current()?.id
                 routines.sync()
+                val now = sessions.current()
+                val needsBlocker = now != null && now.id != before && now.mode != StudyMode.NORMAL
+                if (intent.action == PaymentPause.ACTION_REMIND || needsBlocker) pause.remind()
+                else if (intent.action == Intent.ACTION_BOOT_COMPLETED) pause.restore()
             } finally {
                 pending.finish()
             }

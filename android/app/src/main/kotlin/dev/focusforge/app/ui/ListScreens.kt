@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.focusforge.app.data.FinishedSession
 import dev.focusforge.app.data.SessionStatus
+import dev.focusforge.core.StudyMode
 
 @Composable
 fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
@@ -29,7 +30,7 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
     else count(history.size, "session")
     ListScreen("Past sessions", note) {
         groupedItems(history, key = { it.session.id }) { finished ->
-            val (session, attempts, review) = finished
+            val (session, attempts, _, review) = finished
             Column(Modifier.fillMaxWidth().clickable { reviewing = finished }.padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Text(session.topic, style = MaterialTheme.typography.bodyLarge)
                 val length = duration(session.durationMs)
@@ -40,6 +41,9 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
                 }
                 Muted("${dayAndTime(session.startedAtMs)}, $length$ending")
                 Muted(count(attempts, "distraction attempt"))
+                if (session.mode != StudyMode.NORMAL && finished.pausedMs > 0) {
+                    Muted("Blocker off for ${duration(finished.pausedMs)}")
+                }
                 if (review != null) {
                     Muted(
                         "Theory ${review.theoryMinutes} min, practice ${review.practiceMinutes} min, " +

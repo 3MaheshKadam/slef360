@@ -7,6 +7,7 @@ import dev.focusforge.app.block.AppGuard
 import dev.focusforge.app.data.FocusDatabase
 import dev.focusforge.app.data.InstalledApps
 import dev.focusforge.app.data.ModeSettings
+import dev.focusforge.app.data.PauseRow
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.data.SessionRow
 import dev.focusforge.app.data.SessionSignals
@@ -115,6 +116,19 @@ class SessionFlowTest {
         assertEquals(STRICT_BLOCK, guard.decide(INSTAGRAM))
         pass(9 * MINUTE)
         assertEquals(Decision.Allow, guard.decide(INSTAGRAM))
+    }
+
+    @Test fun `history counts only the part of a payment pause inside the session`() = runBlocking {
+        val start = now.wallMs
+        startStrict()
+        // Began before the session, then one in the middle, then one that is still open at the end.
+        database.pauses().insert(PauseRow(fromMs = start - 10 * MINUTE, toMs = start + MINUTE))
+        database.pauses().insert(PauseRow(fromMs = start + 5 * MINUTE, toMs = start + 7 * MINUTE))
+        database.pauses().insert(PauseRow(fromMs = start + 12 * MINUTE))
+        database.pauses().insert(PauseRow(fromMs = start - 30 * MINUTE, toMs = start - 20 * MINUTE))
+        pass(15 * MINUTE)
+        sessions.settle()
+        assertEquals(6 * MINUTE, sessions.history.first().single().pausedMs)
     }
 
     @Test fun `attempts are stored with the session`() = runBlocking {
