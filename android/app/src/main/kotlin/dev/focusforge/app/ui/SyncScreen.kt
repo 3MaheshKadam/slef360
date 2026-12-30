@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,20 +30,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun SyncScreen(model: SyncViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Panel { if (state.isConnected) Connected(state, model) else NotConnected(state, model) }
+        if (state.isConnected) Connected(state, model) else NotConnected(state, model)
     }
 }
 
 @Composable
 private fun Connected(state: SyncUi, model: SyncViewModel) {
     val context = LocalContext.current
-    Text(if (state.isBusy) "Syncing" else state.note, style = MaterialTheme.typography.titleLarge)
+    Text(if (state.isBusy) "Syncing" else state.note, style = MaterialTheme.typography.headlineSmall)
     state.problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     Muted("Syncs about every 30 minutes")
-    Button(model::syncNow, Modifier.fillMaxWidth().height(56.dp), enabled = !state.isBusy) { Text("Sync now") }
+    MainButton("Sync now", enabled = !state.isBusy, onClick = model::syncNow)
     InlineAction("Open dashboard") { context.browse(state.cloud.address) }
     InlineAction("Disconnect") { model.disconnect() }
 }
@@ -57,11 +55,11 @@ private fun NotConnected(state: SyncUi, model: SyncViewModel) {
     var typed by rememberSaveable { mutableStateOf<String?>(null) }
     var isWrong by rememberSaveable { mutableStateOf(false) }
     val address = typed ?: state.cloud.address.removePrefix("https://")
-    Text("Web dashboard", style = MaterialTheme.typography.titleLarge)
+    Text("Your study on the web", style = MaterialTheme.typography.headlineMedium)
     state.problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     Text("Sends sessions, topics with notes, goals, routines and daily screen time totals")
     Muted("App names and what is on your screen stay on this phone")
-    OutlinedTextField(
+    TextField(
         value = address,
         onValueChange = {
             typed = it
@@ -72,15 +70,14 @@ private fun NotConnected(state: SyncUi, model: SyncViewModel) {
         supportingText = if (isWrong) ({ Text("This is not a web address") }) else null,
         isError = isWrong,
         singleLine = true,
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
+        colors = plainField(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         modifier = Modifier.fillMaxWidth(),
     )
-    Button(
-        onClick = { model.connect(address) { page -> isWrong = page == null || !context.browse(page) } },
-        enabled = !state.isBusy && address.isNotBlank(),
-        modifier = Modifier.fillMaxWidth().height(56.dp),
-    ) { Text(if (state.isBusy) "Connecting" else "Connect") }
+    MainButton(if (state.isBusy) "Connecting" else "Connect", enabled = !state.isBusy && address.isNotBlank()) {
+        model.connect(address) { page -> isWrong = page == null || !context.browse(page) }
+    }
 }
 
 private fun Context.browse(address: String): Boolean =

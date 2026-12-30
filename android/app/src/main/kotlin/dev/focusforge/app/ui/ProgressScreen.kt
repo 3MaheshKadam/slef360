@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,26 +52,21 @@ fun ProgressScreen(model: ProgressViewModel, onOpenSessions: () -> Unit) {
     var report by remember { mutableStateOf<WeekReport?>(null) }
     val usage = screenTime ?: return
     val studied = focus ?: return
-    val space = Modifier.padding(bottom = 16.dp)
+    val space = Modifier.padding(top = 40.dp)
 
     ListScreen("Progress", "${shortDuration(studied.byDay[usage.today] ?: 0L)} of focus today") {
         item { if (usage.hasAccess) ScreenTimePanel(usage, model::setKind) else NoAccessPanel() }
-        item { FocusPanel(studied, usage.today, Modifier.padding(top = 16.dp)) }
-        item { BeforeAndSince(usage, Modifier.padding(top = 16.dp)) }
-        item { BadgePanel(studied.badges, Modifier.padding(vertical = 16.dp)) }
+        item { FocusPanel(studied, usage.today, space) }
+        item { BeforeAndSince(usage, space) }
+        item { BadgePanel(studied.badges, space) }
         if (usage.weeks.isNotEmpty()) {
-            item { Text("Weekly reports", space.padding(start = 4.dp, top = 8.dp), style = MaterialTheme.typography.titleLarge) }
-            groupedItems(usage.weeks, key = { it.days.first }) { week ->
+            item { Text("Weekly reports", space, style = MaterialTheme.typography.titleLarge) }
+            lines(usage.weeks, key = { it.days.first }) { week ->
                 OpenRow(dayRange(week.days), "${shortDuration(week.usage.totalMs)} a day") { report = week }
             }
         }
         item {
-            Panel(Modifier.padding(top = 16.dp).clickable(onClick = onOpenSessions)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Past sessions", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    OpenIcon()
-                }
-            }
+            Column(Modifier.padding(top = 24.dp)) { OpenRow("Past sessions", "Review or look back", onClick = onOpenSessions) }
         }
     }
     report?.let { WeekReportDialog(it, usage, studied) { report = null } }
@@ -80,8 +74,7 @@ fun ProgressScreen(model: ProgressViewModel, onOpenSessions: () -> Unit) {
 
 @Composable
 private fun NoAccessPanel() {
-    Panel {
-        Text("Screen time is off", style = MaterialTheme.typography.titleLarge)
+    Section("Screen time is off") {
         Text("Allow it on the Focus tab.")
     }
 }
@@ -92,8 +85,7 @@ private fun ScreenTimePanel(usage: ScreenTime, onSetKind: (String, AppKind) -> U
     var showAll by rememberSaveable { mutableStateOf(false) }
     var sorting by rememberSaveable { mutableStateOf<String?>(null) }
     val shown = usage.log.on(picked)
-    Panel(Modifier.animateContentSize()) {
-        Text(if (picked == usage.today) "Screen time today" else day(picked), style = MaterialTheme.typography.titleLarge)
+    Section(if (picked == usage.today) "Screen time today" else day(picked), Modifier.animateContentSize()) {
         UsageRing(shown, caption = "screen time")
         val bars = (usage.today - 6..usage.today).map { day ->
             val on = usage.log.on(day)
@@ -105,7 +97,10 @@ private fun ScreenTimePanel(usage: ScreenTime, onSetKind: (String, AppKind) -> U
         }
         DayBars(bars, picked, onSelect = { picked = it })
         if (shown != null) {
-            Text("Top apps", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Top apps", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Muted("Tap to change group")
+            }
             val apps = shown.perApp.entries.filter { it.value >= 60_000 }.sortedByDescending { it.value }
             val longest = apps.firstOrNull()?.value ?: 1L
             (if (showAll) apps else apps.take(TOP_APPS)).forEach { (name, ms) ->
@@ -114,7 +109,6 @@ private fun ScreenTimePanel(usage: ScreenTime, onSetKind: (String, AppKind) -> U
             if (apps.size > TOP_APPS) {
                 InlineAction(if (showAll) "Show fewer" else "Show all ${apps.size} apps") { showAll = !showAll }
             }
-            Muted("Tap an app to change its group")
         }
     }
     sorting?.let { name ->
@@ -173,11 +167,10 @@ private fun KindDialog(app: String, current: AppKind, onPick: (AppKind) -> Unit,
 @Composable
 private fun FocusPanel(focus: FocusTime, today: Long, modifier: Modifier) {
     val week = today - 6..today
-    Panel(modifier) {
-        Text("Focus time", style = MaterialTheme.typography.titleLarge)
+    Section("Focus time", modifier) {
         FocusBars(focus, week)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Figure(shortDuration(focus.during(week)), "last 7 days", Modifier.weight(1f))
+            Figure(shortDuration(focus.during(week)), "last 7 days", Modifier.weight(1.4f))
             Figure(count(focus.streak, "day"), "goal streak", Modifier.weight(1f))
             Figure("${focus.stoppedByDay.filterKeys { it in week }.values.sum()}", "distractions stopped", Modifier.weight(1f))
         }
@@ -198,7 +191,7 @@ fun FocusBars(focus: FocusTime, days: LongRange) {
 @Composable
 fun Figure(value: String, name: String, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(value, style = MaterialTheme.typography.headlineSmall)
         Muted(name)
     }
 }
@@ -206,16 +199,13 @@ fun Figure(value: String, name: String, modifier: Modifier = Modifier) {
 @Composable
 private fun BeforeAndSince(usage: ScreenTime, modifier: Modifier) {
     val before = usage.before ?: return
-    Panel(modifier) {
-        val since = usage.since
-        if (since == null) {
-            Text("Before FocusForge", style = MaterialTheme.typography.titleLarge)
-            Text("${shortDuration(before.of(AppKind.DISTRACTING))} a day on distracting apps")
-            Muted("Comparison after 3 full days")
-        } else {
-            Text(savedText(before, since), style = MaterialTheme.typography.titleLarge)
-            BeforeAfterBars(before, since, "Since then")
+    val since = usage.since
+    if (since == null) {
+        Section("Before FocusForge", modifier) {
+            Figure(shortDuration(before.of(AppKind.DISTRACTING)), "a day on distracting apps, comparison after 3 full days")
         }
+    } else {
+        Section(savedText(before, since), modifier) { BeforeAfterBars(before, since, "Since then") }
     }
 }
 
@@ -238,7 +228,7 @@ fun savedText(before: DailyUsage, after: DailyUsage): String {
 @Composable
 private fun BadgePanel(badges: List<Badge>, modifier: Modifier) {
     var showAll by rememberSaveable { mutableStateOf(false) }
-    Panel(modifier.animateContentSize()) {
+    Section(null, modifier.animateContentSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Badges", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { showAll = !showAll }) { Text(if (showAll) "Show next" else "View all") }
@@ -283,7 +273,6 @@ private fun BadgeMedal(badge: Badge, modifier: Modifier) {
             Text(
                 "${badge.goal}",
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
                 color = if (badge.isEarned) colors.onPrimary else colors.onSurface,
             )
         }
@@ -296,7 +285,7 @@ private fun BadgeMedal(badge: Badge, modifier: Modifier) {
 @Composable
 fun OpenRow(title: String, note: String, icon: Int? = null, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -311,5 +300,5 @@ fun OpenRow(title: String, note: String, icon: Int? = null, onClick: () -> Unit)
 
 @Composable
 private fun OpenIcon() = Icon(
-    painterResource(R.drawable.ic_open), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    painterResource(R.drawable.ic_open), contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.outline,
 )

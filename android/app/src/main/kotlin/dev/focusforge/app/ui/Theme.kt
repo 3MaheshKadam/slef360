@@ -34,6 +34,7 @@ private val Light = lightColorScheme(
     surfaceContainerLowest = Color(0xFFF6F7F6),
     surfaceContainer = Color(0xFFF1F3F1),
     surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color(0xFFE6EAE7),
     outline = Color(0xFF7C8C84),
     outlineVariant = Color(0xFFDDE2DF),
     errorContainer = Color(0xFFF8DDD0),
@@ -56,6 +57,7 @@ private val Dark = darkColorScheme(
     surfaceContainerLowest = Color(0xFF1A1A1A),
     surfaceContainer = Color(0xFF272727),
     surfaceContainerHigh = Color(0xFF272727),
+    surfaceContainerHighest = Color(0xFF353535),
     outline = Color(0xFF7D7D7D),
     outlineVariant = Color(0xFF353535),
     errorContainer = Color(0xFF4A2415),
@@ -76,6 +78,7 @@ private val SessionByDay = darkColorScheme(
     surfaceContainerLowest = Color(0xFF184A3B),
     surfaceContainer = Color(0xFF2B5C4C),
     surfaceContainerHigh = Color(0xFF184A3B),
+    surfaceContainerHighest = Color(0xFF2B5C4C),
     outline = Color(0xFF7FA294),
     outlineVariant = Color(0xFF2B5C4C),
     errorContainer = Color(0xFFF8DDD0),
@@ -102,7 +105,10 @@ private fun text(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = Te
 )
 
 private val Type = Typography(
+    displayLarge = text(56, 60, 700, -0.02),
+    displayMedium = text(48, 52, 700, -0.02),
     displaySmall = text(36, 40, 700, -0.02),
+    headlineLarge = text(32, 38, 700, -0.02),
     headlineMedium = text(28, 34, 700, -0.02),
     headlineSmall = text(24, 30, 700, -0.015),
     titleLarge = text(20, 26, 600, -0.01),
@@ -128,6 +134,9 @@ val TimerStyle = TextStyle(
 
 /** For an hour or more, which needs more digits in the same ring. */
 val LongTimerStyle = TimerStyle.copy(fontSize = 64.sp, lineHeight = 88.sp)
+
+/** Times of day and other figures that lead a row. */
+val FigureStyle = TimerStyle.copy(fontSize = 40.sp, lineHeight = 44.sp)
 
 /** Fixed colours for app groups, checked for contrast and colour blindness on both panel colours. */
 val AppKind.color: Color

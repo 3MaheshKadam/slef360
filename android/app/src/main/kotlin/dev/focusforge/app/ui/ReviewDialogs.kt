@@ -2,13 +2,11 @@ package dev.focusforge.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -53,10 +51,7 @@ fun SessionReviewDialog(
                 }
                 if (question.isNotBlank()) {
                     Text(question, style = MaterialTheme.typography.titleMedium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(recalled == true, { recalled = true }, { Text("I could answer it") })
-                        FilterChip(recalled == false, { recalled = false }, { Text("I could not") })
-                    }
+                    Pills(listOf(true, false), { it == recalled }, { if (it) "I knew it" else "I did not" }) { recalled = it }
                 }
                 ConfidencePicker(confidence) { confidence = it }
             }

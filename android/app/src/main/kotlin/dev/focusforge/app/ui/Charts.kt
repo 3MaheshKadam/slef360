@@ -51,14 +51,14 @@ val AppKind.label: String
 fun UsageRing(usage: DailyUsage?, caption: String) {
     val total = usage?.totalMs ?: 0L
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(156.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(172.dp), contentAlignment = Alignment.Center) {
             val track = MaterialTheme.colorScheme.surfaceContainer
             val shares = AppKind.entries.map { kind ->
                 val share by animateFloatAsState(if (total == 0L) 0f else usage!!.of(kind) / total.toFloat(), label = "share")
                 kind.color to share
             }
             Canvas(Modifier.fillMaxSize()) {
-                val width = 12.dp.toPx()
+                val width = 16.dp.toPx()
                 val topLeft = Offset(width / 2, width / 2)
                 val arc = Size(size.width - width, size.height - width)
                 drawArc(track, 0f, 360f, false, topLeft, arc, style = Stroke(width))
@@ -73,8 +73,7 @@ fun UsageRing(usage: DailyUsage?, caption: String) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     if (usage == null) "No data" else shortDuration(total),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.headlineSmall,
                     maxLines = 1,
                 )
                 Muted(caption)
@@ -117,7 +116,7 @@ fun DayBars(bars: List<DayBar>, selected: Long?, goal: Long? = null, onSelect: (
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
-                    Modifier.fillMaxWidth().height(112.dp).drawBehind {
+                    Modifier.fillMaxWidth().height(128.dp).drawBehind {
                         drawLine(base, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
                         if (goal != null) {
                             val y = size.height * (1 - goal / highest)
@@ -131,8 +130,8 @@ fun DayBars(bars: List<DayBar>, selected: Long?, goal: Long? = null, onSelect: (
                 ) {
                     val height by animateFloatAsState(bar.total / highest, label = "bar")
                     Column(
-                        Modifier.widthIn(max = 20.dp).fillMaxWidth(0.6f).fillMaxHeight(height)
-                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)),
+                        Modifier.widthIn(max = 20.dp).fillMaxWidth(0.55f).fillMaxHeight(height)
+                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         bar.parts.filter { it.second > 0 }.asReversed().forEach { (color, ms) ->
@@ -161,11 +160,11 @@ fun CompareBars(first: Pair<String, Long>, second: Pair<String, Long>, color: Co
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.height(160.dp), Alignment.BottomCenter) {
                     Box(
-                        Modifier.size(width = 40.dp, height = (160 * (ms / highest)).dp)
-                            .background(color, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
+                        Modifier.size(width = 64.dp, height = (160 * (ms / highest)).dp)
+                            .background(color, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
                     )
                 }
-                Text(shortDuration(ms), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
+                Text(shortDuration(ms), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall)
                 Muted(name)
             }
         }

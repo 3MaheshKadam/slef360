@@ -3,18 +3,10 @@ package dev.focusforge.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import dev.focusforge.app.R
 import dev.focusforge.app.data.ThemeChoice
@@ -42,13 +34,13 @@ fun ProfileScreen(
     Crossfade(open, label = "profile") { section ->
         if (section == null) {
             ListScreen("Profile", careerGoal.ifBlank { null }) {
-                groupedItems(ProfileSection.entries, key = { it.name }) {
+                lines(ProfileSection.entries, key = { it.name }) {
                     OpenRow(
                         it.label,
                         when (it) {
                             ProfileSection.TIMERS -> "Pomodoro and stopwatch"
                             ProfileSection.STUDY -> count(trackCount, "track")
-                            ProfileSection.APPS -> "${count(blockedCount, "app")} ticked"
+                            ProfileSection.APPS -> "${count(blockedCount, "app")} blocked in Strict"
                             ProfileSection.SYNC -> syncNote
                         },
                         it.icon,
@@ -57,25 +49,25 @@ fun ProfileScreen(
                 item { ThemePicker(theme, onTheme) }
             }
         } else {
-            SubPage("Profile", "Back to Profile", onBack = { onOpen(null) }) { content(section) }
+            SubPage(section.label, "Back to Profile", onBack = { onOpen(null) }) { content(section) }
         }
     }
 }
 
 @Composable
 private fun ThemePicker(theme: ThemeChoice?, onChange: (ThemeChoice) -> Unit) {
-    Panel(Modifier.padding(top = 16.dp)) {
-        Text("Theme", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeChoice.entries.forEach {
-                val label = when (it) {
-                    ThemeChoice.PHONE -> "Same as phone"
+    Section("Theme", Modifier.padding(top = 32.dp)) {
+        Segments(
+            ThemeChoice.entries, theme,
+            {
+                when (it) {
+                    ThemeChoice.PHONE -> "Phone"
                     ThemeChoice.LIGHT -> "Light"
                     ThemeChoice.DARK -> "Dark"
+                    null -> ""
                 }
-                Choice(label, it == theme, Modifier.weight(if (it == ThemeChoice.PHONE) 1.6f else 1f)) { onChange(it) }
-            }
-        }
+            },
+        ) { it?.let(onChange) }
     }
 }
 
@@ -85,12 +77,7 @@ fun SubPage(title: String, backLabel: String, onBack: () -> Unit, content: @Comp
     // Declared before the content, so that an open editor is the first to answer Back.
     BackHandler(onBack = onBack)
     Column {
-        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_back), contentDescription = backLabel)
-            }
-            Text(title, style = MaterialTheme.typography.titleLarge)
-        }
+        if (!LocalIsFullPage.current.value) BackBar(title, backLabel, onBack)
         content()
     }
 }

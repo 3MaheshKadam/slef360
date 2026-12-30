@@ -1,25 +1,18 @@
 package dev.focusforge.app.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,8 +23,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.focusforge.app.R
 import dev.focusforge.app.data.StudyRepository
 import dev.focusforge.app.data.TopicRow
 import dev.focusforge.app.data.TrackRow
@@ -59,35 +54,46 @@ fun StudyScreen(model: StudyViewModel) {
     }
 
     val tracks = loaded ?: return
-    val note = if (tracks.isEmpty()) "A track is a subject. Topics go inside it."
-    else null
-    ListScreen("Study tracks", note) {
-        if (tracks.isEmpty()) {
-            item {
-                Button(onClick = model::addPlannedTracks) { Text("Add the tracks from my plan") }
-                Muted(StudyRepository.PLANNED_TRACKS.joinToString(), Modifier.padding(vertical = 8.dp))
-            }
+    if (tracks.isEmpty()) {
+        Column(Modifier.padding(horizontal = Edge, vertical = 16.dp), Arrangement.spacedBy(12.dp)) {
+            Text("What are you studying?", style = MaterialTheme.typography.headlineMedium)
+            Muted("A track is a subject. Its topics come back for revision.")
+            StudyRepository.PLANNED_TRACKS.forEach { Text(it, style = MaterialTheme.typography.titleMedium) }
+            MainButton("Use the tracks from my plan", Modifier.padding(top = 12.dp), onClick = model::addPlannedTracks)
+            InlineAction("Add a track of my own") { namingNew = true }
         }
-        tracks.forEach { (track, topics) ->
-            item(key = track.id) {
-                Panel(Modifier.padding(bottom = 16.dp).animateItem()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(track.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                        TextButton(onClick = { renaming = track }) { Text("Edit") }
-                    }
-                    topics.sortedBy { it.name.lowercase() }.forEach { topic ->
-                        Column(Modifier.fillMaxWidth().clickable { editing = topic }.padding(vertical = 8.dp)) {
-                            Text(topic.name, style = MaterialTheme.typography.bodyLarge)
-                            dueDays[topic.id]?.let { Muted("Next revision ${day(it)}") }
-                            if (topic.isWeak) Text("Weak question", color = MaterialTheme.colorScheme.error)
+    } else {
+        ListScreen(null, null) {
+            tracks.forEachIndexed { index, (track, topics) ->
+                item(key = track.id) {
+                    Row(
+                        Modifier.padding(top = if (index == 0) 0.dp else 28.dp).animateItem(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            track.name,
+                            Modifier.weight(1f).clickable(onClickLabel = "Edit track") { renaming = track }.padding(vertical = 8.dp),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        IconButton({ editing = StudyRepository.newTopic(track.id) }) {
+                            Icon(painterResource(R.drawable.ic_add), "Add topic to ${track.name}", tint = MaterialTheme.colorScheme.primary)
                         }
                     }
-                    InlineAction("Add topic") { editing = StudyRepository.newTopic(track.id) }
+                    if (topics.isEmpty()) Muted("No topics yet")
+                }
+                lines(topics.sortedBy { it.name.lowercase() }, key = { it.id }) { topic ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { editing = topic }.heightIn(min = 56.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(topic.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        if (topic.isWeak) Text("Weak", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        dueDays[topic.id]?.let { Muted(day(it)) }
+                    }
                 }
             }
-        }
-        item {
-            FilledTonalButton(onClick = { namingNew = true }) { Text("Add track") }
+            item { Column(Modifier.padding(top = 20.dp)) { InlineAction("Add track") { namingNew = true } } }
         }
     }
 
@@ -124,7 +130,7 @@ private fun TrackDialog(
         title = { Text(title) },
         text = {
             Column {
-                OutlinedTextField(name, { name = it.take(60) }, label = { Text("Name") }, singleLine = true)
+                Field("Name", name, singleLine = true) { name = it.take(60) }
                 if (onDelete != null) DeleteButton("Delete track and its topics", onDelete)
             }
         },
@@ -139,7 +145,7 @@ private fun TrackDialog(
 @Composable
 fun DeleteButton(label: String, onDelete: () -> Unit) {
     var sure by remember { mutableStateOf(false) }
-    TextButton(onClick = { if (sure) onDelete() else sure = true }) {
+    TextButton({ if (sure) onDelete() else sure = true }, contentPadding = PaddingValues(vertical = 8.dp)) {
         Text(if (sure) "Tap again to delete" else label, color = MaterialTheme.colorScheme.error)
     }
 }
@@ -157,52 +163,31 @@ private fun TopicEditor(
     var resources by rememberSaveable(topic.id) { mutableStateOf(topic.resources) }
     var exercise by rememberSaveable(topic.id) { mutableStateOf(topic.exercise) }
     var question by rememberSaveable(topic.id) { mutableStateOf(topic.recallQuestion) }
-    BackHandler(onBack = onClose)
 
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    EditorPage(
+        title = if (isNew) "New topic" else "Edit topic",
+        saveLabel = "Save topic",
+        canSave = name.isNotBlank(),
+        onSave = {
+            onSave(
+                topic.copy(
+                    name = name,
+                    notes = notes.trim(),
+                    resources = resources.trim(),
+                    exercise = exercise.trim(),
+                    recallQuestion = question.trim(),
+                ),
+            )
+        },
+        onClose = onClose,
     ) {
-        Text(
-            if (isNew) "New topic" else "Edit topic",
-            Modifier.padding(horizontal = 4.dp),
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Panel {
-            Field("Topic", name, singleLine = true) { name = it.take(80) }
-            Field("Notes", notes) { notes = it }
-            Field("Links and books, one per line", resources) { resources = it }
-            Field("Practical exercise", exercise) { exercise = it }
-            Field("Question to answer from memory", question) { question = it }
-        }
-        Button(
-            onClick = {
-                onSave(
-                    topic.copy(
-                        name = name,
-                        notes = notes.trim(),
-                        resources = resources.trim(),
-                        exercise = exercise.trim(),
-                        recallQuestion = question.trim(),
-                    ),
-                )
-            },
-            enabled = name.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text("Save topic") }
-        Row {
-            TextButton(onClick = onClose) { Text("Cancel") }
-            if (!isNew) DeleteButton("Delete topic", onDelete)
-        }
+        Field("Topic", name, singleLine = true) { name = it.take(80) }
+        Field("Notes", notes) { notes = it }
+        Field("Links and books, one per line", resources) { resources = it }
+        Field("Practical exercise", exercise) { exercise = it }
+        Field("Question to answer from memory", question) { question = it }
+        if (!isNew) DeleteButton("Delete topic", onDelete)
     }
-}
-
-@Composable
-fun Field(label: String, value: String, singleLine: Boolean = false, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = singleLine,
-        shape = MaterialTheme.shapes.medium,
-    )
 }
 
 val TopicRow.hasDetails: Boolean
@@ -227,27 +212,4 @@ fun TopicDetails(topic: TopicRow, showQuestion: Boolean = true) {
             }
         }
     }
-}
-
-@Composable
-fun TopicPicker(tracks: List<TrackWithTopics>, onPick: (TopicRow) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Choose a topic") },
-        text = {
-            LazyColumn {
-                tracks.filter { it.topics.isNotEmpty() }.forEach { (track, topics) ->
-                    item { Muted(track.name, Modifier.padding(top = 12.dp)) }
-                    items(topics.sortedBy { it.name.lowercase() }) { topic ->
-                        Text(
-                            topic.name,
-                            Modifier.fillMaxWidth().clickable { onPick(topic) }.padding(vertical = 12.dp),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
 }

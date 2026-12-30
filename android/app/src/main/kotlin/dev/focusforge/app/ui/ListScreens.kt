@@ -28,11 +28,11 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
     var reviewing by remember { mutableStateOf<FinishedSession?>(null) }
     val note = if (history.isEmpty()) "None yet"
     else count(history.size, "session")
-    ListScreen("Past sessions", note) {
-        groupedItems(history, key = { it.session.id }) { finished ->
+    ListScreen(null, note) {
+        lines(history, key = { it.session.id }) { finished ->
             val (session, attempts, _, review) = finished
-            Column(Modifier.fillMaxWidth().clickable { reviewing = finished }.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                Text(session.topic, style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.fillMaxWidth().clickable { reviewing = finished }.padding(vertical = 14.dp)) {
+                Text(session.topic, style = MaterialTheme.typography.titleMedium)
                 val length = duration(session.durationMs)
                 val ending = when (session.status) {
                     SessionStatus.ENDED_EARLY -> ", ended early"
@@ -40,7 +40,7 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
                     else -> ""
                 }
                 Muted("${dayAndTime(session.startedAtMs)}, $length$ending")
-                Muted(count(attempts, "distraction attempt"))
+                if (attempts > 0) Muted(count(attempts, "distraction attempt"))
                 if (session.mode != StudyMode.NORMAL && finished.pausedMs > 0) {
                     Muted("Blocker off for ${duration(finished.pausedMs)}")
                 }
@@ -56,13 +56,16 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
     reviewing?.let { finished -> ReviewSession(study, finished) { reviewing = null } }
 }
 
+/** Pages below another one have their title in the [BackBar]. */
 @Composable
-fun ListScreen(title: String, note: String?, content: LazyListScope.() -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp)) {
-        item {
-            Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 16.dp)) {
-                Text(title, style = MaterialTheme.typography.headlineMedium)
-                note?.let { Muted(it, Modifier.padding(top = 4.dp)) }
+fun ListScreen(title: String?, note: String?, modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Edge, vertical = 16.dp)) {
+        if (title != null || note != null) {
+            item {
+                Column(Modifier.padding(bottom = 20.dp)) {
+                    title?.let { Text(it, style = MaterialTheme.typography.displaySmall) }
+                    note?.let { Muted(it, Modifier.padding(top = 2.dp)) }
+                }
             }
         }
         content()

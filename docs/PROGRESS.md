@@ -111,9 +111,19 @@ Tested with simulated Android, not yet with Google Pay on the phone.
 
 - [Google Pay in India](https://support.google.com/pay/india/answer/17165523?hl=en) blocks payments while an
   app it does not know has Accessibility. FocusForge is installed from a file, so it counts as one.
-- "Turn off blocker to pay" really switches the permission off. Android lets only the user switch it on again,
+- "Pay" at the top of Focus really switches the permission off. Android lets only the user switch it on again,
   so a notification leads back to the setting and rings after 5 minutes.
 - It works in every mode. A running session goes on, and its history shows how long the blocker was off.
+
+### New design
+
+Checked as rendered pictures in light and dark, not yet on the phone.
+
+- The app brings its own typeface, Instrument Sans ([licence](../android/licenses/InstrumentSans-OFL.txt)),
+  because Samsung replaces the default one.
+- Pages have rows with thin lines instead of boxes. The main button is always at the bottom.
+- Editing takes the whole page, without tabs around it.
+- A running session and the blocking page are dark green by day and black at night.
 
 ### Routines
 

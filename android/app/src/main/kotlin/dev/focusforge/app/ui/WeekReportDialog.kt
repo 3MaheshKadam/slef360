@@ -17,7 +17,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -92,16 +90,15 @@ private fun WeekReportCards(title: String, cards: List<@Composable () -> Unit>, 
             }
             HorizontalPager(pages, Modifier.weight(1f)) { page ->
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) { cards[page]() }
             }
             val isLast = pages.currentPage == cards.lastIndex
-            Button(
-                onClick = { if (isLast) onClose() else scope.launch { pages.animateScrollToPage(pages.currentPage + 1) } },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
-            ) { Text(if (isLast) "Done" else "Next") }
+            MainButton(if (isLast) "Done" else "Next", Modifier.padding(horizontal = Edge)) {
+                if (isLast) onClose() else scope.launch { pages.animateScrollToPage(pages.currentPage + 1) }
+            }
         }
     }
 }
@@ -113,11 +110,11 @@ private fun CardTitle(text: String) =
 @Composable
 private fun SummaryCard(week: WeekReport, focus: FocusTime) {
     CardTitle("Week in summary")
-    Panel {
+    Section(null) {
         UsageRing(week.usage, caption = "a day")
         if (week.usage.recordedDays < 7) Muted("${count(week.usage.recordedDays, "day")} recorded")
     }
-    Panel {
+    Section(null) {
         Row {
             Figure(shortDuration(focus.during(week.days) / 7), "focus a day", Modifier.weight(1f))
             Figure("${focus.stoppedByDay.filterKeys { it in week.days }.values.sum()}", "distractions stopped", Modifier.weight(1f))
@@ -130,12 +127,12 @@ private fun KindCard(week: WeekReport, kind: AppKind, usage: ScreenTime) {
     val previous = week.previous
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text("You spent", style = MaterialTheme.typography.headlineSmall)
-        Text(duration(week.usage.of(kind)), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.SemiBold)
+        Text(duration(week.usage.of(kind)), style = MaterialTheme.typography.displayLarge, color = kind.color)
         Text("a day on ${kind.label.lowercase()} apps", style = MaterialTheme.typography.headlineSmall)
     }
     val change = previous?.let { UsageLog.changePercent(week.usage.of(kind), it.of(kind)) }
     if (change != null) Change(change, kind, " from the week before")
-    Panel {
+    Section(null) {
         val apps = week.usage.top(kind, usage)
         val longest = apps.first().second
         apps.forEach { (name, ms) ->
@@ -174,11 +171,11 @@ private fun Change(percent: Int, kind: AppKind, after: String = "") {
 @Composable
 private fun SavedCard(before: DailyUsage, after: DailyUsage) {
     CardTitle(savedText(before, after))
-    Panel { BeforeAfterBars(before, after, "This week") }
+    Section(null) { BeforeAfterBars(before, after, "This week") }
 }
 
 @Composable
 private fun FocusCard(week: WeekReport, focus: FocusTime) {
     CardTitle("You focused for\n${shortDuration(focus.during(week.days))}")
-    Panel { FocusBars(focus, week.days) }
+    Section(null) { FocusBars(focus, week.days) }
 }

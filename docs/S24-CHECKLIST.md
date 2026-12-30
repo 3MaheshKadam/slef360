@@ -96,9 +96,18 @@ If 10 or 12 fails, note the app's version. Until it is fixed, tap the app under 
 
 | # | Do this | Expect | Result |
 |---|---|---|---|
-| 39 | On Focus, tap Turn off blocker to pay and confirm, then open Google Pay | It lets you pay | |
+| 39 | On Focus, tap Pay at the top and confirm, then open Google Pay | It lets you pay | |
 | 40 | Wait 5 minutes with the blocker off | The reminder rings. Tapping it opens the page with the switch | |
 | 41 | Switch FocusForge app blocker on again | The reminder disappears and blocking works | |
+
+## New design (0.10.0)
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| 42 | On Focus, drag the ruler under the big number | The minutes follow your finger and you feel light ticks | |
+| 43 | Open every tab and Profile page in light and in dark | Nothing is cut off or hard to read | |
+| 44 | Edit a routine and type a name | The keyboard does not cover the field or Save | |
+| 45 | Open a blocked app during Strict | The new blocking page shows the time left | |
 
 ## Web dashboard
 

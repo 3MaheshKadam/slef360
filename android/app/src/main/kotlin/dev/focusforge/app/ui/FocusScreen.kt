@@ -21,19 +21,18 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -98,14 +97,11 @@ private fun NextSession(
     onChooseApps: () -> Unit,
     onTalk: () -> Unit,
 ) {
-    val selected by model.selected.collectAsStateWithLifecycle()
     val history by model.history.collectAsStateWithLifecycle()
     val allRoutines by routines.routines.collectAsStateWithLifecycle()
     var minutes by rememberSaveable { mutableIntStateOf(25) }
-    var topic by rememberSaveable { mutableStateOf("") }
-    var topicId by rememberSaveable { mutableStateOf<String?>(null) }
+    var topic by rememberSaveable(stateSaver = ChosenTopic.Saver) { mutableStateOf(ChosenTopic()) }
     var isPrepared by rememberSaveable { mutableStateOf(false) }
-    var choosingTopic by rememberSaveable { mutableStateOf(false) }
 
     val last = history.firstOrNull { it.session.routineId == null && it.session.pomodoro == null && !it.session.isStopwatch }
     LaunchedEffect(last) {
@@ -114,8 +110,7 @@ private fun NextSession(
         minutes = tapeMinutes((last.session.timer.plannedMs / 60_000).toInt())
         onChooseMode(last.session.mode)
         if (last.session.topic != SessionRepository.NO_TOPIC) {
-            topic = last.session.topic
-            topicId = last.session.topicId
+            topic = ChosenTopic(last.session.topic, last.session.topicId)
         }
     }
 
@@ -138,46 +133,70 @@ private fun NextSession(
 
             ModeTabs(mode, Modifier.padding(top = 20.dp)) { onChooseMode(it); isPrepared = true }
             BlockedApps(model, mode, onChooseApps)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(onClick = { choosingTopic = true }) {
-                Column(Modifier.weight(1f)) {
-                    if (topic.isNotBlank()) Muted("Topic")
-                    Text(
-                        topic.ifBlank { "Choose a topic" },
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+            TopicLine(model, topic, tracks) {
+                topic = it
+                isPrepared = true
             }
             NextUp(study, routines.nextLabel(allRoutines.orEmpty()))
         }
-        val blockerReady = permissions.accessibilityOn && permissions.blockerRunning
-        Button(
-            onClick = { model.start(mode, topic, topicId, minutes) },
-            enabled = when (mode) {
-                StudyMode.NORMAL -> true
-                StudyMode.DISCIPLINE -> blockerReady
-                StudyMode.STRICT -> blockerReady && !selected.isNullOrEmpty()
-            },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 12.dp).height(60.dp),
-        ) { Text("Start, ends ${clockTime(System.currentTimeMillis() + minutes * 60_000L)}", style = MaterialTheme.typography.titleMedium) }
+        StartButton(model, mode, "Start, ends ${clockTime(System.currentTimeMillis() + minutes * 60_000L)}") {
+            model.start(mode, topic.name, topic.id, minutes)
+        }
     }
+}
 
-    if (choosingTopic) {
-        TopicSheet(
-            topic,
-            recent = history.map { it.session }.filter { it.topic != SessionRepository.NO_TOPIC }.distinctBy { it.topic }.take(4),
-            tracks = tracks,
-            onPick = { name, id ->
-                topic = name
-                topicId = id
-                isPrepared = true
-                choosingTopic = false
-            },
-            onDismiss = { choosingTopic = false },
-        )
+/** What the next session is about. The name is empty without a topic. */
+data class ChosenTopic(val name: String = "", val id: String? = null) {
+    companion object {
+        val Saver = listSaver<ChosenTopic, String?>({ listOf(it.name, it.id) }, { ChosenTopic(it[0].orEmpty(), it[1]) })
     }
+}
+
+@Composable
+fun TopicLine(model: MainViewModel, topic: ChosenTopic, tracks: List<TrackWithTopics>, onChoose: (ChosenTopic) -> Unit) {
+    val history by model.history.collectAsStateWithLifecycle()
+    var isChoosing by rememberSaveable { mutableStateOf(false) }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    SettingRow(onClick = { isChoosing = true }) {
+        Column(Modifier.weight(1f)) {
+            if (topic.name.isNotBlank()) Muted("Topic")
+            Text(
+                topic.name.ifBlank { "Choose a topic" },
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    if (!isChoosing) return
+    TopicSheet(
+        topic.name,
+        recent = history.map { it.session }.filter { it.topic != SessionRepository.NO_TOPIC }.distinctBy { it.topic }.take(4),
+        tracks = tracks,
+        onPick = {
+            onChoose(it)
+            isChoosing = false
+        },
+        onDismiss = { isChoosing = false },
+    )
+}
+
+/** Off while the blocker that the mode needs is not running, or has nothing to block. */
+@Composable
+fun StartButton(model: MainViewModel, mode: StudyMode, label: String, onStart: () -> Unit) {
+    val permissions by model.permissions.collectAsStateWithLifecycle()
+    val selected by model.selected.collectAsStateWithLifecycle()
+    val blockerReady = permissions.accessibilityOn && permissions.blockerRunning
+    MainButton(
+        label,
+        Modifier.padding(horizontal = Edge, vertical = 12.dp),
+        enabled = when (mode) {
+            StudyMode.NORMAL -> true
+            StudyMode.DISCIPLINE -> blockerReady
+            StudyMode.STRICT -> blockerReady && !selected.isNullOrEmpty()
+        },
+        onClick = onStart,
+    )
 }
 
 @Composable
@@ -191,7 +210,7 @@ private fun TopActions(permissions: Permissions, onPause: () -> Unit, onTalk: ()
 
 /** The apps that the chosen mode acts on, as the user knows them: by their icons. */
 @Composable
-private fun BlockedApps(model: MainViewModel, mode: StudyMode, onChooseApps: () -> Unit) {
+fun BlockedApps(model: MainViewModel, mode: StudyMode, onChooseApps: () -> Unit) {
     val settings by model.modeSettings.collectAsStateWithLifecycle()
     val apps by model.apps.collectAsStateWithLifecycle()
     val affected = apps.orEmpty().filter {
@@ -204,8 +223,7 @@ private fun BlockedApps(model: MainViewModel, mode: StudyMode, onChooseApps: () 
     SettingRow(onClick = onChooseApps.takeIf { mode != StudyMode.NORMAL }) {
         Text(
             when (mode) {
-                StudyMode.NORMAL -> "Only a timer, all apps stay open"
-                StudyMode.DISCIPLINE -> "Reels, Shorts and games limited"
+                StudyMode.NORMAL, StudyMode.DISCIPLINE -> mode.summary
                 StudyMode.STRICT -> if (apps != null && affected.isEmpty()) "Choose apps to block" else "${count(affected.size, "app")} blocked"
             },
             Modifier.weight(1f),
@@ -362,72 +380,4 @@ private fun TickRing(share: Float, modifier: Modifier) {
     }
 }
 
-/** Asks for the topic and, through [length], for the time. */
-@Composable
-fun NewSession(
-    startLabel: String,
-    mode: StudyMode,
-    blockerReady: Boolean,
-    selectedCount: Int?,
-    tracks: List<TrackWithTopics>,
-    onChooseApps: () -> Unit,
-    onStart: (topic: String, topicId: String?) -> Unit,
-    length: @Composable () -> Unit,
-) {
-    var topic by rememberSaveable { mutableStateOf("") }
-    var topicId by rememberSaveable { mutableStateOf<String?>(null) }
-    var choosing by rememberSaveable { mutableStateOf(false) }
-
-    if (mode != StudyMode.NORMAL) {
-        InlineAction(
-            when {
-                mode == StudyMode.DISCIPLINE -> "Change apps and limits"
-                selectedCount == null -> "Loading apps"
-                selectedCount == 0 -> "Choose apps to block"
-                else -> "Blocks ${count(selectedCount, "app")}. Change"
-            },
-            onChooseApps,
-        )
-    }
-    OutlinedTextField(
-        value = topic,
-        onValueChange = {
-            topic = it.take(80)
-            topicId = null
-        },
-        label = { Text("What will you study?") },
-        singleLine = true,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    if (tracks.any { it.topics.isNotEmpty() }) {
-        InlineAction("Choose from your topics") { choosing = true }
-    }
-    length()
-    Button(
-        onClick = { onStart(topic, topicId) },
-        enabled = when (mode) {
-            StudyMode.NORMAL -> true
-            StudyMode.DISCIPLINE -> blockerReady
-            StudyMode.STRICT -> blockerReady && (selectedCount ?: 0) > 0
-        },
-        modifier = Modifier.fillMaxWidth().height(56.dp),
-    ) {
-        Text(startLabel)
-    }
-
-    if (choosing) {
-        TopicPicker(
-            tracks = tracks,
-            onPick = {
-                topic = it.name
-                topicId = it.id
-                choosing = false
-            },
-            onDismiss = { choosing = false },
-        )
-    }
-}
-
-private val Edge = 20.dp
 private const val HOUR_MS = 3_600_000L

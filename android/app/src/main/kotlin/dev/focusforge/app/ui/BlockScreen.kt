@@ -1,6 +1,5 @@
 package dev.focusforge.app.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,29 +25,26 @@ fun BlockScreen(
     onBackToStudy: () -> Unit,
     onDone: () -> Unit,
 ) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.primaryContainer) {
+    SessionTheme(isInSession = true) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.safeDrawingPadding().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
         ) {
             if (!isBreak && topic != null && remainingMs != null && remainingMs > 0) {
-                Text("$blockedApp is blocked while you study", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(24.dp))
-                Text(topic, style = MaterialTheme.typography.headlineMedium)
-                Text(countdown(remainingMs), style = TimerStyle)
-                Spacer(Modifier.height(32.dp))
-                Button(onClick = onBackToStudy, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                    Text("Back to Study")
-                }
+                Spacer(Modifier.weight(1f))
+                Text("$blockedApp is blocked", style = MaterialTheme.typography.bodyLarge)
+                Text(topic, style = MaterialTheme.typography.displaySmall)
+                Text(countdown(remainingMs), Modifier.padding(top = 24.dp), style = TimerStyle)
+                Text("until you can open it", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.weight(1f))
+                MainButton("Back to Study", onClick = onBackToStudy)
             } else {
-                Text(if (isBreak) "Break time" else "Session complete", style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(32.dp))
-                Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                    Text("Close")
-                }
+                Spacer(Modifier.weight(1f))
+                Text(if (isBreak) "Break time" else "Session complete", style = MaterialTheme.typography.displaySmall)
+                Spacer(Modifier.weight(1f))
+                MainButton("Close", onClick = onDone)
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -59,23 +54,21 @@ fun DisciplineBlockScreen(
     onGoHome: () -> Unit,
     onOpenFocusForge: () -> Unit,
 ) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.primaryContainer) {
+    SessionTheme(isInSession = true) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.safeDrawingPadding().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
         ) {
+            Spacer(Modifier.weight(1f))
             val isLimit = reason == BlockReason.DAILY_LIMIT
             Text(
                 if (isLimit) "$blockedApp has reached today's limit" else "$blockedApp is blocked",
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.displaySmall,
             )
             Spacer(Modifier.height(8.dp))
             if (isLimit) Text("Opens again after midnight", style = MaterialTheme.typography.bodyLarge)
-            Spacer(Modifier.height(32.dp))
-            Button(onClick = onGoHome, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Text("Go to home screen")
-            }
+            Spacer(Modifier.weight(1f))
+            MainButton("Go to home screen", onClick = onGoHome)
             TextButton(onOpenFocusForge, Modifier.fillMaxWidth()) { Text("Open FocusForge") }
         }
-    }
+    } }
 }

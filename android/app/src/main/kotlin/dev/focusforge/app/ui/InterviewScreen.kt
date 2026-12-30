@@ -1,23 +1,16 @@
 package dev.focusforge.app.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,29 +56,23 @@ fun InterviewScreen(model: InterviewViewModel, tracks: List<TrackRow>) {
         questions.isEmpty() -> null
         else -> "${count(questions.size, "question")}, ${questions.count { it.isWeak }} weak"
     }
-    ListScreen("Interview questions", note) {
+    Column(Modifier.fillMaxSize()) {
+    ListScreen(null, note, Modifier.weight(1f)) {
         if (tracks.isNotEmpty()) {
             item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(trackId == null, { trackId = null }, { Text("All") })
-                    tracks.forEach { track ->
-                        FilterChip(trackId == track.id, { trackId = track.id }, { Text(track.name) })
-                    }
-                }
-                Button(
-                    onClick = { model.start(shown, INTERVIEW_LENGTH) },
-                    enabled = shown.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(56.dp),
-                ) { Text("Start mock interview") }
+                Pills(listOf(null) + tracks, { it?.id == trackId }, { it?.name ?: "All" }) { trackId = it?.id }
                 InlineAction("Add question") {
                     editing = QuestionRow(UUID.randomUUID().toString(), trackId ?: tracks.first().id, "")
                 }
             }
         }
-        groupedItems(shown, key = { it.id }) { question ->
-            Column(Modifier.fillMaxWidth().clickable { editing = question }.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                Text(question.text, style = MaterialTheme.typography.bodyLarge)
-                if (question.isWeak) Text("Weak", color = MaterialTheme.colorScheme.error)
+        lines(shown, key = { it.id }) { question ->
+            Row(
+                Modifier.fillMaxWidth().clickable { editing = question }.padding(vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(question.text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                if (question.isWeak) Text("Weak", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
         }
         if (interviews.isNotEmpty()) {
@@ -96,11 +83,17 @@ fun InterviewScreen(model: InterviewViewModel, tracks: List<TrackRow>) {
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
-            groupedItems(interviews, key = { "interview-${it.id}" }) {
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                    Text("Confident on ${it.confident} of ${it.asked}")
+            lines(interviews, key = { "interview-${it.id}" }) {
+                Column(Modifier.padding(vertical = 14.dp)) {
+                    Text("Confident on ${it.confident} of ${it.asked}", style = MaterialTheme.typography.titleMedium)
                     Muted("${dayAndTime(it.startedAtMs)}, ${duration(it.durationMs)}")
                 }
+            }
+        }
+    }
+        if (shown.isNotEmpty()) {
+            MainButton("Start mock interview", Modifier.padding(horizontal = Edge, vertical = 12.dp)) {
+                model.start(shown, INTERVIEW_LENGTH)
             }
         }
     }
@@ -108,34 +101,34 @@ fun InterviewScreen(model: InterviewViewModel, tracks: List<TrackRow>) {
 
 @Composable
 private fun MockInterview(interview: RunningInterview, onRate: (Int) -> Unit, onClose: () -> Unit) {
-    BackHandler(onBack = onClose)
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        val question = interview.current
-        if (question == null) {
-            Text("Interview finished", style = MaterialTheme.typography.headlineMedium)
-            Text("Confident on ${interview.confident} of ${interview.questions.size}")
-            Button(onClick = onClose) { Text("Close") }
-            return@Column
-        }
-        var showAnswer by rememberSaveable(question.id) { mutableStateOf(false) }
-        Muted("Question ${interview.ratings.size + 1} of ${interview.questions.size}")
-        Text(question.text, style = MaterialTheme.typography.headlineMedium)
-        Muted("Answer out loud")
-        if (!showAnswer) {
-            Button(
-                onClick = { showAnswer = true },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text("Compare with my answer") }
-        } else {
-            Panel {
-                Text(question.answer.ifBlank { "No answer written yet" })
-                ConfidencePicker(value = 0, hint = "1 is weak, 5 is strong", onChange = onRate)
+    val question = interview.current
+    var showAnswer by rememberSaveable(question?.id) { mutableStateOf(false) }
+    FullPage(onClose) {
+        BackBar(
+            if (question == null) "Interview finished" else "Question ${interview.ratings.size + 1} of ${interview.questions.size}",
+            "Stop interview",
+            onClose,
+        )
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (question == null) {
+                Text("${interview.confident} of ${interview.questions.size}", style = TimerStyle)
+                Text("answered with confidence")
+            } else {
+                Text(question.text, style = MaterialTheme.typography.displaySmall)
+                if (showAnswer) {
+                    Text(question.answer.ifBlank { "No answer written yet" })
+                    ConfidencePicker(value = 0, hint = "1 is weak, 5 is strong", onChange = onRate)
+                } else {
+                    Muted("Answer out loud")
+                }
             }
         }
-        TextButton(onClick = onClose) { Text("Stop interview") }
+        val button = Modifier.padding(horizontal = Edge, vertical = 12.dp)
+        if (question == null) MainButton("Close", button, onClick = onClose)
+        else if (!showAnswer) MainButton("Compare with my answer", button) { showAnswer = true }
     }
 }
 
@@ -151,31 +144,16 @@ private fun QuestionEditor(
     var text by rememberSaveable(question.id) { mutableStateOf(question.text) }
     var answer by rememberSaveable(question.id) { mutableStateOf(question.answer) }
     var trackId by rememberSaveable(question.id) { mutableStateOf(question.trackId) }
-    BackHandler(onBack = onClose)
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    EditorPage(
+        title = if (isNew) "New question" else "Edit question",
+        saveLabel = "Save question",
+        canSave = text.isNotBlank(),
+        onSave = { onSave(question.copy(text = text.trim(), answer = answer.trim(), trackId = trackId)) },
+        onClose = onClose,
     ) {
-        Text(
-            if (isNew) "New question" else "Edit question",
-            Modifier.padding(horizontal = 4.dp),
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Panel {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                tracks.forEach { FilterChip(trackId == it.id, { trackId = it.id }, { Text(it.name) }) }
-            }
-            Field("Question", text) { text = it }
-            Field("Your answer", answer) { answer = it }
-        }
-        Button(
-            onClick = { onSave(question.copy(text = text.trim(), answer = answer.trim(), trackId = trackId)) },
-            enabled = text.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text("Save question") }
-        Row {
-            TextButton(onClick = onClose) { Text("Cancel") }
-            if (!isNew) DeleteButton("Delete question", onDelete)
-        }
+        Pills(tracks, { it.id == trackId }, { it.name }) { trackId = it.id }
+        Field("Question", text) { text = it }
+        Field("Your answer", answer) { answer = it }
+        if (!isNew) DeleteButton("Delete question", onDelete)
     }
 }

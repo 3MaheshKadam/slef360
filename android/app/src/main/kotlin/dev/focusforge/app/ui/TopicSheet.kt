@@ -12,7 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,7 +33,7 @@ fun TopicSheet(
     current: String,
     recent: List<SessionRow>,
     tracks: List<TrackWithTopics>,
-    onPick: (name: String, id: String?) -> Unit,
+    onPick: (ChosenTopic) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
@@ -46,30 +46,31 @@ fun TopicChoices(
     current: String,
     recent: List<SessionRow>,
     tracks: List<TrackWithTopics>,
-    onPick: (name: String, id: String?) -> Unit,
+    onPick: (ChosenTopic) -> Unit,
 ) {
     var typed by rememberSaveable { mutableStateOf("") }
     LazyColumn(Modifier.imePadding(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
         item {
-            OutlinedTextField(
+            TextField(
                 value = typed,
                 onValueChange = { typed = it.take(80) },
                 label = { Text("New topic") },
                 singleLine = true,
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.large,
+                colors = plainField(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (typed.isNotBlank()) onPick(typed.trim(), null) }),
-                trailingIcon = if (typed.isBlank()) null else ({ TextButton({ onPick(typed.trim(), null) }) { Text("Use") } }),
+                keyboardActions = KeyboardActions(onDone = { if (typed.isNotBlank()) onPick(ChosenTopic(typed.trim())) }),
+                trailingIcon = if (typed.isBlank()) null else ({ TextButton({ onPick(ChosenTopic(typed.trim())) }) { Text("Use") } }),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         if (recent.isNotEmpty()) heading("Recent")
-        items(recent) { Choice(it.topic, it.topic == current) { onPick(it.topic, it.topicId) } }
+        items(recent) { Choice(it.topic, it.topic == current) { onPick(ChosenTopic(it.topic, it.topicId)) } }
         tracks.filter { it.topics.isNotEmpty() }.forEach { (track, topics) ->
             heading(track.name)
-            items(topics.sortedBy { it.name.lowercase() }) { Choice(it.name, it.name == current) { onPick(it.name, it.id) } }
+            items(topics.sortedBy { it.name.lowercase() }) { Choice(it.name, it.name == current) { onPick(ChosenTopic(it.name, it.id)) } }
         }
-        if (current.isNotBlank()) item { InlineAction("Study without a topic") { onPick("", null) } }
+        if (current.isNotBlank()) item { InlineAction("Study without a topic") { onPick(ChosenTopic()) } }
     }
 }
 

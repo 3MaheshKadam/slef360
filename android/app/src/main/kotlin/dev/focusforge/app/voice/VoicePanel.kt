@@ -38,6 +38,7 @@ fun VoicePanel(state: VoiceState, onAgain: () -> Unit, onAllow: () -> Unit, onCl
         Panel(
             Modifier.safeDrawingPadding().padding(16.dp)
                 .clickable(remember { MutableInteractionSource() }, null) {},
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             when (state) {
                 is VoiceState.Listening -> {

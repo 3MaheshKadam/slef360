@@ -12,6 +12,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -21,8 +22,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.core.view.WindowCompat
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.focusforge.app.R
@@ -117,7 +117,7 @@ private fun App(
     SessionTheme(isInSession) {
         Scaffold(
             bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+                if (!LocalIsFullPage.current.value) NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                     Page.entries.forEach {
                         NavigationBarItem(
                             selected = tab == it,
@@ -143,7 +143,7 @@ private fun App(
                 }
             },
         ) { padding ->
-            Box(Modifier.padding(padding)) {
+            Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
                 Crossfade(tab, label = "page") { shown ->
                     when (shown) {
                         Page.FOCUS -> FocusScreen(
@@ -158,7 +158,7 @@ private fun App(
                         )
                         Page.ROUTINES -> RoutineScreen(routines, tracks.orEmpty(), settings.selected.isNotEmpty())
                         Page.PROGRESS -> if (showSessions) {
-                            SubPage("Progress", "Back to Progress", onBack = { showSessions = false }) { HistoryScreen(model, study) }
+                            SubPage("Past sessions", "Back to Progress", onBack = { showSessions = false }) { HistoryScreen(model, study) }
                         } else {
                             ProgressScreen(progress, onOpenSessions = { showSessions = true })
                         }
@@ -183,7 +183,7 @@ private fun App(
                                     "Topics", { StudyScreen(study) },
                                     "Questions", { InterviewScreen(interviews, tracks.orEmpty().map { it.track }) },
                                 )
-                                ProfileSection.APPS -> AppsScreen(model)
+                                ProfileSection.APPS -> AppsScreen(model, mode)
                                 ProfileSection.SYNC -> SyncScreen(sync)
                             }
                         }
@@ -204,9 +204,10 @@ private fun TwoTabs(
     // Keyed by name, so that each page remembers its own choice.
     var showSecond by rememberSaveable(first) { mutableStateOf(false) }
     Column {
-        SecondaryTabRow(selectedTabIndex = if (showSecond) 1 else 0) {
-            Tab(selected = !showSecond, onClick = { showSecond = false }, text = { Text(first) })
-            Tab(selected = showSecond, onClick = { showSecond = true }, text = { Text(second) })
+        if (!LocalIsFullPage.current.value) {
+            Segments(listOf(false, true), showSecond, { if (it) second else first }, Modifier.padding(horizontal = Edge, vertical = 12.dp)) {
+                showSecond = it
+            }
         }
         if (showSecond) secondContent() else firstContent()
     }
