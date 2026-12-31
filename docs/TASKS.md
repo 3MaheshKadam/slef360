@@ -57,7 +57,8 @@ Voice control (added by the owner, not in the original plan)
 - [x] 24. Dashboard: study time, phone use, attempts, goals, streaks, revisions
 - [ ] 25. Put the web app online, following [WEB-SETUP.md](WEB-SETUP.md)
 - [ ] 26. **You:** sync twice and compare totals, then check battery use over a day
-- [ ] 27. Signed private APK. **You** keep the signing key safe
+- [ ] 27. Signed private APK: built and scripted. **You:** sign and install it with [RELEASE.md](RELEASE.md), and
+  keep the signing key safe
 
 ## Step 5: WhatsApp control (added by the owner)
 

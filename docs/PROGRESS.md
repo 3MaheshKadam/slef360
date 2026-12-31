@@ -115,6 +115,15 @@ Tested with simulated Android, not yet with Google Pay on the phone.
   so a notification leads back to the setting and rings after 5 minutes.
 - It works in every mode. A running session goes on, and its history shows how long the blocker was off.
 
+### Signed release
+
+Built as 0.11.0, with the same features as 0.10.0. Not yet signed by the owner or installed on the phone.
+
+- The owner creates the private key with a script. It never leaves their computer ([steps](RELEASE.md)).
+- Tested with a throwaway key: Android 15's own signature rules accept the signed app as an update of
+  0.10.0, and refuse one with an unlinked key or a return to the test key. The script was tested with
+  PowerShell on Linux, not on Windows.
+
 ### New design
 
 Checked as rendered pictures in light and dark, not yet on the phone.

@@ -15,13 +15,13 @@ android {
         applicationId = "dev.focusforge.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.10.0"
+        versionCode = 12
+        versionName = "0.11.0"
     }
 
     signingConfigs {
-        // A shared debug key, so that a new build installs over the last one and keeps its data.
-        // It is not a secret. The private release key arrives with step 4 and stays out of git.
+        // A shared test key, so that test builds install over each other. It is not a secret.
+        // Release builds come out unsigned: the owner signs them with a private key, see /release.
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"

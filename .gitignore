@@ -1,0 +1,4 @@
+*.keystore
+!android/app/debug.keystore
+*.lineage
+*.idsig
