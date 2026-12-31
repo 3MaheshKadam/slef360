@@ -12,10 +12,9 @@ The screenshots use sample data.
 |---|---|
 | `android/core` | The rules: timer, what is blocked, counting attempts, screen time. Plain Kotlin, no phone needed to test. |
 | `android/app` | The app: screens, storage, and the service that covers blocked apps. |
-| `release` | The script that signs a release with the owner's private key ([steps](docs/RELEASE.md)). |
 | `web/` | The dashboard: Next.js, PostgreSQL and Google sign-in. |
 | `contracts/` | The API that both sides follow. |
-| `docs/` | [Tasks](docs/TASKS.md), [progress](docs/PROGRESS.md) and the [S24 test checklist](docs/S24-CHECKLIST.md). |
+| `docs/` | [Tasks](docs/TASKS.md), [progress](docs/PROGRESS.md) the [S24 test checklist](docs/S24-CHECKLIST.md) and [how to sign a release](docs/RELEASE.md). |
 
 ## Build the app
 

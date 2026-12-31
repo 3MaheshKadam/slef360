@@ -109,13 +109,13 @@ If 10 or 12 fails, note the app's version. Until it is fixed, tap the app under 
 | 44 | Edit a routine and type a name | The keyboard does not cover the field or Save | |
 | 45 | Open a blocked app during Strict | The new blocking page shows the time left | |
 
-## Signed app (0.12.0)
+## Signed app
 
 Install it with [RELEASE.md](RELEASE.md).
 
 | # | Do this | Expect | Result |
 |---|---|---|---|
-| 46 | Before and after installing, look at Past sessions, Routines and Study | Everything is still there | |
+| 46 | Before and after installing, look at Past sessions, Routines and Study | Everything is still there, also after an update | |
 | 47 | Start a 2-minute Strict session and open a blocked app | It is blocked. If not, switch the blocker off and on in Accessibility | |
 
 ## Productive time (0.12.0)

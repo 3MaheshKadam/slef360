@@ -1,52 +1,39 @@
 # Sign and install a release
 
-Release builds are signed with a private key that only you have. Do this for every new version.
+Release builds are signed with a private key that only the owner has. Do this for every new version.
 
-You get a zip with the unsigned app and `sign.ps1`. You need Windows, the `platform-tools` folder with adb,
-and the phone connected with USB debugging on ([how](S24-CHECKLIST.md#install)).
+You need Windows with Java 17 or later, adb, the key in `FocusForge-key` in your user folder, and the phone
+connected with USB debugging on ([how](S24-CHECKLIST.md#install)).
 
-1. Extract the zip into the `platform-tools` folder.
-2. Open the extracted folder, type `powershell` in the address bar and press Enter.
-3. Only for the first signed version, save a copy of the app's data:
+Extract the zip, open cmd in the extracted folder and run these two commands. The first asks for the
+password of the key.
 
-   ```
-   cmd /c "..\adb exec-out run-as dev.focusforge.app tar -cf - . > data-before.tar"
-   ```
+```
+java -jar apksigner.jar sign --v4-signing-enabled false --ks "%USERPROFILE%\FocusForge-key\focusforge.keystore" --out focusforge.apk unsigned.apk
+adb install -r focusforge.apk
+```
 
-4. Sign the app. The first run downloads Java and creates your key.
+If adb says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, **do not uninstall the app**. That would delete its data.
+Nothing has changed on the phone, so stop and find out which key was used.
 
-   ```
-   powershell -ExecutionPolicy Bypass -File .\sign.ps1
-   ```
+## The key
 
-5. Install it:
-
-   ```
-   ..\adb install -r focusforge-0.12.0.apk
-   ```
-
-If adb says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, **do not uninstall the app**. That would delete your
-data. Nothing has changed on the phone, so stop and find out which key was used.
-
-## Your key
-
-It is in `FocusForge-key` in your user folder.
-
-- Copy that folder to a USB stick or private drive, and keep the password in another place.
+- Copy the `FocusForge-key` folder to a USB stick or private drive, and keep the password in another place.
 - Never put it in this repository, a chat or a shared folder. Whoever has both can make an app that
   replaces yours.
 - Without the key or its password, no new version can update the app. You would have to uninstall it and
   lose the data on the phone.
 
-## How the data survives the new key
+To create one, once:
 
-Test builds up to 0.10.0 used a shared test key. Android normally refuses an update with another key.
-`sign.ps1` adds a [proof of rotation](https://source.android.com/docs/security/features/apksigning/v3), in
-which the test key vouches for yours. The test key is trusted only to keep the installed data. It can't
-replace your signed app.
+```
+mkdir "%USERPROFILE%\FocusForge-key"
+keytool -genkeypair -keystore "%USERPROFILE%\FocusForge-key\focusforge.keystore" -storetype PKCS12 -alias focusforge -keyalg RSA -keysize 4096 -validity 18250 -dname CN=FocusForge
+```
+
+Test builds up to 0.10.0 used a shared test key. A build signed with your key can't update those.
 
 ## Make the zip
 
-Run `./gradlew :app:assembleRelease` in `android/`. Put these in the zip: `app-release-unsigned.apk` renamed to
-`focusforge-<version>-unsigned.apk`, `release/sign.ps1`, `android/app/debug.keystore`, and `lib/apksigner.jar`
-from the Android build tools (35 or newer).
+Run `./gradlew :app:assembleRelease` in `android/`. Put `app-release-unsigned.apk`, renamed to `unsigned.apk`, in
+the zip together with `lib/apksigner.jar` from the Android build tools.

@@ -117,18 +117,14 @@ Tested with simulated Android, not yet with Google Pay on the phone.
 
 ### Signed release
 
-Built as 0.11.0, with the same features as 0.10.0. Not yet signed by the owner or installed on the phone.
-
-- The owner creates the private key with a script. It never leaves their computer ([steps](RELEASE.md)).
-- Tested with a throwaway key: Android 15's own signature rules accept the signed app as an update of
-  0.10.0, and refuse one with an unlinked key or a return to the test key. The script was tested with
-  PowerShell on Linux, not on Windows.
+Release builds are signed by the owner with their own key, which never leaves their computer
+([steps](RELEASE.md)).
 
 ### New design
 
 Checked as rendered pictures in light and dark, not yet on the phone.
 
-- The app brings its own typeface, Instrument Sans ([licence](../android/licenses/InstrumentSans-OFL.txt)),
+- The app brings its own typeface, Google Sans ([licence](../android/licenses/GoogleSans-OFL.txt)), cut to Latin letters,
   because Samsung replaces the default one.
 - Pages have rows with thin lines instead of boxes. The main button is always at the bottom.
 - Editing takes the whole page, without tabs around it.

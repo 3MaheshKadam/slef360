@@ -87,56 +87,49 @@ private val SessionByDay = darkColorScheme(
 
 /** Part of the app, because phones replace the default typeface with their own. */
 @OptIn(ExperimentalTextApi::class)
-private fun sans(width: Float) = FontFamily(
+private val Sans = FontFamily(
     listOf(400, 500, 600, 700).map {
-        Font(
-            R.font.instrument_sans,
-            FontWeight(it),
-            variationSettings = FontVariation.Settings(FontVariation.weight(it), FontVariation.width(width)),
-        )
+        Font(R.font.google_sans, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
     },
 )
-
-private val Sans = sans(100f)
-private val Narrow = sans(75f)
 
 private fun text(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = TextStyle(
     fontFamily = Sans, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight(weight), letterSpacing = tracking.em,
 )
 
 private val Type = Typography(
-    displayLarge = text(56, 60, 700, -0.02),
-    displayMedium = text(48, 52, 700, -0.02),
-    displaySmall = text(36, 40, 700, -0.02),
-    headlineLarge = text(32, 38, 700, -0.02),
-    headlineMedium = text(28, 34, 700, -0.02),
-    headlineSmall = text(24, 30, 700, -0.015),
-    titleLarge = text(20, 26, 600, -0.01),
-    titleMedium = text(16, 22, 600),
-    titleSmall = text(14, 20, 600),
+    displayLarge = text(56, 60, 500, -0.01),
+    displayMedium = text(48, 52, 500, -0.01),
+    displaySmall = text(36, 40, 500, -0.01),
+    headlineLarge = text(32, 38, 500),
+    headlineMedium = text(28, 34, 500),
+    headlineSmall = text(24, 30, 500),
+    titleLarge = text(20, 26, 500),
+    titleMedium = text(16, 22, 500),
+    titleSmall = text(14, 20, 500),
     bodyLarge = text(16, 24, 400),
     bodyMedium = text(14, 20, 400),
     bodySmall = text(12, 16, 400),
-    labelLarge = text(15, 20, 600),
+    labelLarge = text(15, 20, 500),
     labelMedium = text(12, 16, 500),
     labelSmall = text(11, 16, 500),
 )
 
 /** Digits share one width, so the countdown does not wobble. */
 val TimerStyle = TextStyle(
-    fontFamily = Narrow,
-    fontSize = 88.sp,
-    lineHeight = 88.sp,
+    fontFamily = Sans,
+    fontSize = 80.sp,
+    lineHeight = 80.sp,
     letterSpacing = (-0.02).em,
-    fontWeight = FontWeight.SemiBold,
+    fontWeight = FontWeight.Medium,
     fontFeatureSettings = "tnum",
 )
 
 /** For an hour or more, which needs more digits in the same ring. */
-val LongTimerStyle = TimerStyle.copy(fontSize = 64.sp, lineHeight = 88.sp)
+val LongTimerStyle = TimerStyle.copy(fontSize = 56.sp, lineHeight = 80.sp)
 
 /** Times of day and other figures that lead a row. */
-val FigureStyle = TimerStyle.copy(fontSize = 40.sp, lineHeight = 44.sp)
+val FigureStyle = TimerStyle.copy(fontSize = 32.sp, lineHeight = 40.sp)
 
 /** Fixed colours for app groups, checked for contrast and colour blindness on both panel colours. */
 val AppKind.color: Color

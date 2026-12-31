@@ -35,7 +35,7 @@ private const val PINE = 0xFF14503E.toInt()
  * or office time.
  */
 class ReportPdf(private val context: Context, private val focus: FocusTime, private val today: Long) {
-    private val face = context.resources.getFont(R.font.instrument_sans)
+    private val face = context.resources.getFont(R.font.google_sans)
 
     private fun paint(size: Float, weight: Int = 400, ink: Int = INK) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = face
@@ -52,10 +52,10 @@ class ReportPdf(private val context: Context, private val focus: FocusTime, priv
         val right = WIDTH - EDGE
         fun atRight(text: String, y: Float, paint: Paint) = canvas.drawText(text, right - paint.measureText(text), y, paint)
 
-        canvas.drawText(title(days), EDGE, 84f, paint(26f, 700))
+        canvas.drawText(title(days), EDGE, 84f, paint(26f, 500))
         canvas.drawText("Time invested outside office work", EDGE, 106f, paint(12f, ink = GREY))
 
-        canvas.drawText(shortDuration(total), EDGE, 176f, paint(48f, 700, PINE))
+        canvas.drawText(shortDuration(total), EDGE, 176f, paint(48f, 500, PINE))
         canvas.drawText("of productive time", EDGE, 196f, paint(12f, ink = GREY))
 
         val reached = counted.count { log.productive(it..it) >= focus.dailyTargetMs }
@@ -66,24 +66,24 @@ class ReportPdf(private val context: Context, private val focus: FocusTime, priv
         )
         val column = (right - EDGE) / figures.size
         figures.forEachIndexed { index, (value, name) ->
-            canvas.drawText(value, EDGE + index * column, 246f, paint(18f, 700))
+            canvas.drawText(value, EDGE + index * column, 246f, paint(18f, 500))
             canvas.drawText(name, EDGE + index * column, 262f, paint(10f, ink = GREY))
         }
 
-        canvas.drawText("Where it went", EDGE, 312f, paint(15f, 700))
+        canvas.drawText("Where it went", EDGE, 312f, paint(15f, 500))
         var y = 338f
         TimeKind.entries.filter { it.isProductive }.forEach { kind ->
             val spent = log.of(kind, days)
             canvas.drawText(kind.label, EDGE, y, paint(12f))
-            atRight(shortDuration(spent), y, paint(12f, 600))
+            atRight(shortDuration(spent), y, paint(12f, 500))
             bar(canvas, EDGE, right, y + 8, 1f, FAINT)
             if (spent > 0) bar(canvas, EDGE, right, y + 8, spent / total.toFloat(), PINE)
             y += 36
         }
         canvas.drawText("Quiet time, not in the total", EDGE, y, paint(12f, ink = GREY))
-        atRight(shortDuration(log.of(TimeKind.QUIET, days)), y, paint(12f, 600, GREY))
+        atRight(shortDuration(log.of(TimeKind.QUIET, days)), y, paint(12f, 500, GREY))
 
-        canvas.drawText("Day by day", EDGE, 540f, paint(15f, 700))
+        canvas.drawText("Day by day", EDGE, 540f, paint(15f, 500))
         days(canvas, days, top = 564f, bottom = 716f, right)
         canvas.drawText("Dashed line: goal of ${duration(focus.dailyTargetMs)} a day", EDGE, 752f, paint(10f, ink = GREY))
         canvas.drawText("Made with FocusForge on ${date(today)}. Times are entered by the user after each session.", EDGE, HEIGHT - 40f, paint(9f, ink = GREY))

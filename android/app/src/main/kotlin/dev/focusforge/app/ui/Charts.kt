@@ -143,7 +143,7 @@ fun DayBars(bars: List<DayBar>, selected: Long?, goal: Long? = null, onSelect: (
                     weekday(bar.day),
                     Modifier.padding(vertical = 8.dp).clearAndSetSemantics {},
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
                     color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
