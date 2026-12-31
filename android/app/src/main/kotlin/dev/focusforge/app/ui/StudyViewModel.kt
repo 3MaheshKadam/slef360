@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.focusforge.app.data.FinishedSession
 import dev.focusforge.app.data.SessionRepository
-import dev.focusforge.app.data.SessionRow
-import dev.focusforge.app.data.SessionStatus
 import dev.focusforge.app.data.StudyRepository
 import dev.focusforge.app.data.StudySettings
 import dev.focusforge.app.data.StudyTargets
@@ -14,7 +12,10 @@ import dev.focusforge.app.data.TopicRow
 import dev.focusforge.app.data.TrackRow
 import dev.focusforge.app.data.TrackWithTopics
 import dev.focusforge.app.data.UpcomingRevision
+import dev.focusforge.app.data.isUnsplit
+import dev.focusforge.app.data.timeLog
 import dev.focusforge.core.StudyGoal
+import dev.focusforge.core.TimeKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,11 +26,11 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class TodayProgress(
-    val studiedMs: Long,
+    val productiveMs: Long,
     val streak: Int,
     val targets: StudyTargets,
-    /** The newest session, if it ended today or yesterday and has no review yet. */
-    val toReview: FinishedSession?,
+    /** Sessions whose time does not count yet, newest first. */
+    val toSplit: List<FinishedSession>,
     val due: List<TopicRow>,
 )
 
@@ -50,16 +51,12 @@ class StudyViewModel @Inject constructor(
     /** Null while loading. */
     val progress: StateFlow<TodayProgress?> =
         combine(sessions.history, study.revisions, settings.current, today) { history, revisions, targets, today ->
-            val studied = history
-                .groupBy { StudyRepository.dayOf(it.session.startedAtMs) }
-                .mapValues { (_, sessions) -> sessions.sumOf { it.session.durationMs } }
+            val productive = history.timeLog().productiveByDay
             TodayProgress(
-                studiedMs = studied[today] ?: 0,
-                streak = StudyGoal.streak(studied, targets.dailyMinutes * 60_000L, today),
+                productiveMs = productive[today] ?: 0,
+                streak = StudyGoal.streak(productive, targets.dailyMinutes * 60_000L, today),
                 targets = targets,
-                toReview = history.firstOrNull { it.session.status != SessionStatus.REPLACED }?.takeIf {
-                    it.review == null && StudyRepository.dayOf(it.session.startedAtMs) >= today - 1
-                },
+                toSplit = history.filter { it.isUnsplit },
                 due = revisions.filter { it.revision.state.dueDay <= today }.map { it.topic },
             )
         }.whileVisible(null)
@@ -70,8 +67,14 @@ class StudyViewModel @Inject constructor(
 
     fun save(targets: StudyTargets) = run { settings.save(targets) }
     fun revise(topic: TopicRow, confidence: Int) = run { study.revise(topic.id, confidence) }
-    fun review(session: SessionRow, theoryMinutes: Int, confidence: Int, recalled: Boolean?) =
-        run { study.reviewSession(session, theoryMinutes, confidence, recalled) }
+
+    fun split(finished: FinishedSession, minutes: Map<TimeKind, Int>, confidence: Int, recalled: Boolean?) = run {
+        study.splitSession(finished.session, minutes)
+        // Only a new answer plans revisions. Correcting the minutes must not start them again.
+        if (confidence > 0 && (confidence != finished.review?.confidence || recalled != null)) {
+            study.reviewSession(finished, confidence, recalled)
+        }
+    }
 
     fun addPlannedTracks() = run { study.addPlannedTracks() }
     fun addTrack(name: String) = run { study.addTrack(name) }

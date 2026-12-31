@@ -36,7 +36,7 @@ class StudyRecordsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val database = Room.inMemoryDatabaseBuilder(context, FocusDatabase::class.java).build()
     private var now = ClockReading(wallMs = 1_800_000_000_000, elapsedMs = 0, bootCount = 1)
-    private val study = StudyRepository(database.study(), StudySettings(context), { now })
+    private val study = StudyRepository(database.study(), database.time(), StudySettings(context), { now })
 
     @After fun tearDown() = database.close()
 
@@ -57,15 +57,16 @@ class StudyRecordsTest {
         return session
     }
 
+    private suspend fun history() = database.sessions().observeHistory().first()
     private suspend fun dueIn() = study.revisions.first().map { it.revision.state.dueDay - study.today() }
     private suspend fun topic() = study.tracks.first().single().topics.single()
 
     @Test fun `a reviewed session plans revisions that move on, and restart when confidence is low`() = runBlocking {
         val topicId = topicId()
-        study.reviewSession(finishedSession(topicId), theoryMinutes = 40, confidence = 4, recalled = false)
+        finishedSession(topicId)
+        study.reviewSession(history().single(), confidence = 4, recalled = false)
 
-        val review = database.sessions().observeHistory().first().single().review!!
-        assertEquals(40 to 20, review.theoryMinutes to review.practiceMinutes)
+        assertEquals(4, history().single().review!!.confidence)
         assertTrue(topic().isWeak)
         assertEquals(listOf(1L), dueIn())
 
@@ -82,15 +83,16 @@ class StudyRecordsTest {
 
     @Test fun `editing a track or topic keeps its revisions, and deleting it keeps the history`() = runBlocking {
         val topicId = topicId()
-        val session = finishedSession(topicId)
-        study.reviewSession(session, 0, 5, true)
+        finishedSession(topicId)
+        val session = history().single()
+        study.reviewSession(session, 5, true)
         study.rename(study.tracks.first().single().track, "Advanced RAG")
         study.save(topic().copy(notes = "BM25 and vectors"))
         assertEquals(1, study.revisions.first().size)
 
         study.deleteTrack(study.tracks.first().single().track.id)
         assertEquals(0, study.revisions.first().size)
-        study.reviewSession(session, 0, 3, null)
+        study.reviewSession(session, 3, null)
         assertEquals("Hybrid retrieval", database.sessions().observeHistory().first().single().session.topic)
     }
 

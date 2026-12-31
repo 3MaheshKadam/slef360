@@ -8,6 +8,7 @@ import dev.focusforge.app.data.RoutineRunner
 import dev.focusforge.app.data.SessionRepository
 import dev.focusforge.app.data.SessionRow
 import dev.focusforge.app.data.StudyRepository
+import dev.focusforge.app.data.timeLog
 import dev.focusforge.app.ui.dayAndTime
 import dev.focusforge.app.ui.label
 import dev.focusforge.core.Command
@@ -133,15 +134,15 @@ class CommandRunner(
 
     private suspend fun studiedToday(): Answer {
         val today = study.today()
-        val finished = sessions.history.first()
-            .filter { StudyRepository.dayOf(it.session.startedAtMs) == today }
-            .sumOf { it.session.durationMs }
+        val log = sessions.history.first().timeLog()
+        val productive = log.productive(today..today)
         val running = activeSession()?.let { session ->
             val elapsed = session.elapsedMs(sessions.remaining(session))
             session.pomodoro?.focusedMs(elapsed) ?: elapsed
         } ?: 0
-        val total = finished + running
-        return Answer(if (total < MINUTE_MS) "Nothing yet today" else "You studied ${spoken(total)} today")
+        val unsplit = log.unsplit(today..today) + running
+        val waiting = if (unsplit < MINUTE_MS) "" else ". ${spoken(unsplit)} not split yet"
+        return Answer((if (productive < MINUTE_MS) "Nothing productive yet today" else "${spoken(productive)} productive today") + waiting)
     }
 
     private suspend fun nextRoutine(): Answer {

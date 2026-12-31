@@ -108,7 +108,8 @@ class AndroidSessionSignals @Inject constructor(
         )
         notifications.notify(
             NOTIFICATION_ID,
-            builder(FINISHED, "Session complete", session.topic)
+            builder(FINISHED, "Session complete", "${session.topic}. Tap to split your time")
+                .setContentIntent(openApp(MainActivity.ACTION_SPLIT))
                 .setAutoCancel(true)
                 .build(),
         )
@@ -127,8 +128,8 @@ class AndroidSessionSignals @Inject constructor(
             .setContentText(text)
             .setContentIntent(openApp())
 
-    private fun openApp(): PendingIntent = PendingIntent.getActivity(
-        context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+    private fun openApp(action: String? = null): PendingIntent = PendingIntent.getActivity(
+        context, 0, Intent(context, MainActivity::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
     )
 
     private fun alarmIntent(): PendingIntent = PendingIntent.getBroadcast(

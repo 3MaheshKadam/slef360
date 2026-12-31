@@ -57,6 +57,11 @@ data class SessionRow(
     @Embedded val pomodoro: Pomodoro? = null,
     /** Runs until it is stopped. Its timer only holds the longest it may run. */
     @ColumnInfo(defaultValue = "0") val isStopwatch: Boolean = false,
+    /**
+     * Recorded before 0.12.0, when all session time counted as study. It still does until the user splits
+     * it. The database default is what marks the rows that existed at the upgrade.
+     */
+    @ColumnInfo(defaultValue = "1") val countsAsStudy: Boolean = false,
 ) {
     /** Study time without breaks. Zero while the session is running. */
     val durationMs: Long
@@ -107,7 +112,7 @@ data class BlockRow(
     val atMs: Long,
 )
 
-/** What the user made of a finished session. Theory and practice are kept apart. */
+/** How well the user knew it. Theory and practice were asked before 0.12.0, and are zero in newer rows. */
 @Entity(
     tableName = "session_review",
     foreignKeys = [
@@ -133,6 +138,7 @@ data class FinishedSession(
     /** How long the blocker was off for a payment meanwhile. */
     val pausedMs: Long,
     @Relation(parentColumn = "id", entityColumn = "sessionId") val review: SessionReviewRow?,
+    @Relation(parentColumn = "id", entityColumn = "sessionId") val parts: List<SplitRow>,
 )
 
 class Converters {
@@ -224,8 +230,10 @@ interface SessionDao {
         BlockRow::class,
         SyncedRow::class,
         PauseRow::class,
+        SplitRow::class,
+        ApplicationDayRow::class,
     ],
-    version = 9,
+    version = 10,
     autoMigrations = [
         AutoMigration(1, 2),
         AutoMigration(2, 3),
@@ -235,6 +243,7 @@ interface SessionDao {
         AutoMigration(6, 7),
         AutoMigration(7, 8),
         AutoMigration(8, 9),
+        AutoMigration(9, 10),
     ],
 )
 @TypeConverters(Converters::class)
@@ -246,4 +255,5 @@ abstract class FocusDatabase : RoomDatabase() {
     abstract fun usage(): UsageDao
     abstract fun synced(): SyncedDao
     abstract fun pauses(): PauseDao
+    abstract fun time(): TimeDao
 }

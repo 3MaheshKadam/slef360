@@ -1,8 +1,11 @@
 package dev.focusforge.app.data
 
 import dev.focusforge.core.RevisionPlan
+import dev.focusforge.core.TimeKind
+import dev.focusforge.core.TimeSplit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
@@ -12,6 +15,7 @@ import javax.inject.Singleton
 @Singleton
 class StudyRepository @Inject constructor(
     private val dao: StudyDao,
+    private val time: TimeDao,
     private val settings: StudySettings,
     private val clock: PhoneClock,
 ) {
@@ -36,12 +40,25 @@ class StudyRepository @Inject constructor(
 
     suspend fun deleteTopic(id: String) = dao.deleteTopic(id)
 
+    /** How many job applications were sent on each day. */
+    val applications: Flow<Map<Long, Int>> =
+        time.observeApplications().map { rows -> rows.associate { it.day to it.sent } }
+
+    suspend fun addApplication() = time.addApplication(today())
+    suspend fun removeApplication() = time.removeApplication(today())
+
+    /** Says where the time of a finished session went. Its length, timer and blocking stay as they are. */
+    suspend fun splitSession(session: SessionRow, minutes: Map<TimeKind, Int>) {
+        require(session.status != SessionStatus.ACTIVE) { "A running session cannot be split" }
+        val split = TimeSplit(session.fullMinutes, minutes)
+        time.replace(session.id, split.minutes.filterValues { it > 0 }.map { (kind, spent) -> SplitRow(session.id, kind, spent) })
+    }
+
     /** [recalled] is null when the topic has no recall question. */
-    suspend fun reviewSession(session: SessionRow, theoryMinutes: Int, confidence: Int, recalled: Boolean?) {
-        val total = (session.durationMs / 60_000).toInt()
-        val theory = theoryMinutes.coerceIn(0, total)
+    suspend fun reviewSession(finished: FinishedSession, confidence: Int, recalled: Boolean?) {
+        val session = finished.session
         dao.reviewSession(
-            SessionReviewRow(session.id, theory, total - theory, confidence),
+            SessionReviewRow(session.id, finished.review?.theoryMinutes ?: 0, finished.review?.practiceMinutes ?: 0, confidence),
             session.topicId,
             isWeak = recalled?.not(),
             start = plan().start(today()),

@@ -146,6 +146,21 @@ Written and tested with simulated Android, not yet on the phone.
 - After a restart, routines are checked once the phone has been unlocked.
 - Routine time counts as study time.
 
+### Productive time (0.12.0)
+
+Tested with simulated Android and checked as pictures in light and dark, not yet on the phone. The PDF page
+was checked as a picture; writing and sharing the file can only be tried on the phone.
+
+- A finished session is split into study, project, interview prep, job applications, quiet time, wasted
+  and office. The first four are productive.
+- A new session counts once it is split. The split can be changed later, never exceeds the session, and is
+  kept apart from the session, so blocking and timers do not know about it. A running session cannot be split.
+- Sessions from before the update count as study, so the streak carries over.
+- The streak needs the full daily goal in productive time.
+- Applications sent are counted per day, apart from the time spent on them.
+- The report leaves out app names, topics, wasted and office time.
+- The web dashboard still shows session time. Productive time there comes later.
+
 ## Next
 
 Follow [TASKS.md](TASKS.md). Next is putting the dashboard online ([steps](WEB-SETUP.md)) and connecting the phone (tasks 19, 25 and 26). A day with a routine on (task 12) is still open.

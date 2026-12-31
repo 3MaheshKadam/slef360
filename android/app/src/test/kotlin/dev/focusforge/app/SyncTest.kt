@@ -59,7 +59,7 @@ class SyncTest {
     private val sessions = SessionRepository(database.sessions(), { now }, Silent, scope)
     private val routines = RoutineRunner(database.routines(), sessions, { setOf("instagram") }, { now }, {})
     private val settings = StudySettings(context)
-    private val study = StudyRepository(database.study(), settings, { now })
+    private val study = StudyRepository(database.study(), database.time(), settings, { now })
     private val usage = UsageReader(context, apps)
     private val store = CloudStore(context)
     private val web = PretendWeb()

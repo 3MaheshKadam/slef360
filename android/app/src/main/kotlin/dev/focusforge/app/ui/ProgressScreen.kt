@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,13 +51,26 @@ fun ProgressScreen(model: ProgressViewModel, onOpenSessions: () -> Unit) {
     val screenTime by model.screenTime.collectAsStateWithLifecycle()
     val focus by model.focus.collectAsStateWithLifecycle()
     var report by remember { mutableStateOf<WeekReport?>(null) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
     val usage = screenTime ?: return
     val studied = focus ?: return
     val space = Modifier.padding(top = 40.dp)
 
-    ListScreen("Progress", "${shortDuration(studied.byDay[usage.today] ?: 0L)} of focus today") {
-        item { if (usage.hasAccess) ScreenTimePanel(usage, model::setKind) else NoAccessPanel() }
+    ListScreen("Progress", null) {
+        item { ProductivePanel(studied, usage.today, onOpenSessions) }
         item { FocusPanel(studied, usage.today, space) }
+        item { ApplicationsPanel(studied, usage.today, model::addApplication, model::removeApplication, space) }
+        item { HalfYearPanel(studied, usage.today, space) }
+        item {
+            Column(Modifier.padding(top = 24.dp)) {
+                OpenRow("Past sessions", "Split or correct them", onClick = onOpenSessions)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                OpenRow("Share a report", "PDF of a week or month") { sharing = true }
+            }
+        }
+        item {
+            Column(space) { if (usage.hasAccess) ScreenTimePanel(usage, model::setKind) else NoAccessPanel() }
+        }
         item { BeforeAndSince(usage, space) }
         item { BadgePanel(studied.badges, space) }
         if (usage.weeks.isNotEmpty()) {
@@ -65,10 +79,8 @@ fun ProgressScreen(model: ProgressViewModel, onOpenSessions: () -> Unit) {
                 OpenRow(dayRange(week.days), "${shortDuration(week.usage.totalMs)} a day") { report = week }
             }
         }
-        item {
-            Column(Modifier.padding(top = 24.dp)) { OpenRow("Past sessions", "Review or look back", onClick = onOpenSessions) }
-        }
     }
+    if (sharing) ReportSheet(studied, usage.today) { sharing = false }
     report?.let { WeekReportDialog(it, usage, studied) { report = null } }
 }
 
@@ -167,12 +179,12 @@ private fun KindDialog(app: String, current: AppKind, onPick: (AppKind) -> Unit,
 @Composable
 private fun FocusPanel(focus: FocusTime, today: Long, modifier: Modifier) {
     val week = today - 6..today
-    Section("Focus time", modifier) {
+    Section("Last 7 days", modifier) {
         FocusBars(focus, week)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Figure(shortDuration(focus.during(week)), "last 7 days", Modifier.weight(1.4f))
+            Figure(shortDuration(focus.log.productive(week)), "productive", Modifier.weight(1.9f))
             Figure(count(focus.streak, "day"), "goal streak", Modifier.weight(1f))
-            Figure("${focus.stoppedByDay.filterKeys { it in week }.values.sum()}", "distractions stopped", Modifier.weight(1f))
+            Figure("${focus.stoppedByDay.filterKeys { it in week }.values.sum()}", "blocked", Modifier.weight(1f))
         }
     }
 }
@@ -181,7 +193,7 @@ private fun FocusPanel(focus: FocusTime, today: Long, modifier: Modifier) {
 fun FocusBars(focus: FocusTime, days: LongRange) {
     val color = MaterialTheme.colorScheme.primary
     DayBars(
-        days.map { DayBar(it, listOf(color to (focus.byDay[it] ?: 0L)), "${shortDuration(focus.byDay[it] ?: 0L)} of focus") },
+        days.map { DayBar(it, listOf(color to focus.log.productive(it..it)), "${shortDuration(focus.log.productive(it..it))} productive") },
         selected = null,
         goal = focus.dailyTargetMs,
     )
@@ -247,7 +259,7 @@ private fun BadgePanel(badges: List<Badge>, modifier: Modifier) {
 private fun BadgeMedal(badge: Badge, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val name = when (badge.kind) {
-        BadgeKind.FOCUS_HOURS -> if (badge.goal == 1) "hour of focus" else "hours of focus"
+        BadgeKind.FOCUS_HOURS -> if (badge.goal == 1) "productive hour" else "productive hours"
         BadgeKind.STREAK_DAYS -> "days in a row"
         BadgeKind.SESSIONS -> "full sessions"
     }

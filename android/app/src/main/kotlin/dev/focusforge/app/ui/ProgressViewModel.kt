@@ -14,11 +14,13 @@ import dev.focusforge.app.data.StudyRepository
 import dev.focusforge.app.data.StudySettings
 import dev.focusforge.app.data.UsageDiary
 import dev.focusforge.app.data.UsageReader
+import dev.focusforge.app.data.timeLog
 import dev.focusforge.core.AppKind
 import dev.focusforge.core.Badge
 import dev.focusforge.core.Badges
 import dev.focusforge.core.DailyUsage
 import dev.focusforge.core.StudyGoal
+import dev.focusforge.core.TimeLog
 import dev.focusforge.core.UsageLog
 import dev.focusforge.core.WeekReport
 import kotlinx.coroutines.Dispatchers
@@ -48,14 +50,14 @@ data class ScreenTime(
 )
 
 data class FocusTime(
-    val byDay: Map<Long, Long>,
+    val log: TimeLog,
     val dailyTargetMs: Long,
     val streak: Int,
     val badges: List<Badge>,
     val stoppedByDay: Map<Long, Int>,
+    val applicationsByDay: Map<Long, Int>,
 ) {
-    val totalMs: Long get() = byDay.values.sum()
-    fun during(days: LongRange): Long = byDay.filterKeys { it in days }.values.sum()
+    fun applications(days: LongRange): Int = applicationsByDay.filterKeys { it in days }.values.sum()
 }
 
 @HiltViewModel
@@ -94,13 +96,14 @@ class ProgressViewModel @Inject constructor(
 
     /** Null while loading. */
     val focus: StateFlow<FocusTime?> =
-        combine(sessions.history, settings.current, sessions.stoppedSince(0), today) { history, targets, stopped, today ->
-            val byDay = history
-                .groupBy { StudyRepository.dayOf(it.session.startedAtMs) }
-                .mapValues { (_, sessions) -> sessions.sumOf { it.session.durationMs } }
+        combine(
+            sessions.history, settings.current, sessions.stoppedSince(0), study.applications, today,
+        ) { history, targets, stopped, applications, today ->
+            val log = history.timeLog()
+            val byDay = log.productiveByDay
             val targetMs = targets.dailyMinutes * 60_000L
             FocusTime(
-                byDay = byDay,
+                log = log,
                 dailyTargetMs = targetMs,
                 streak = StudyGoal.streak(byDay, targetMs, today),
                 badges = Badges.all(
@@ -109,12 +112,21 @@ class ProgressViewModel @Inject constructor(
                     completedSessions = history.count { it.session.status == SessionStatus.COMPLETED },
                 ),
                 stoppedByDay = stopped.groupingBy(StudyRepository::dayOf).eachCount(),
+                applicationsByDay = applications,
             )
         }.flowOn(Dispatchers.Default).whileVisible(null)
 
     fun refresh() {
         today.value = study.today()
         viewModelScope.launch { diary.sync() }
+    }
+
+    fun addApplication() {
+        viewModelScope.launch { study.addApplication() }
+    }
+
+    fun removeApplication() {
+        viewModelScope.launch { study.removeApplication() }
     }
 
     fun setKind(packageName: String, kind: AppKind) {

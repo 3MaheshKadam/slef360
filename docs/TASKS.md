@@ -68,6 +68,15 @@ Needs the sync from step 4. It uses the same commands as voice control.
 - [ ] 30. Check Meta's prices against the ₹0 target, then answer commands from the owner's number only.
   It cannot end a Strict or Discipline session either
 
+## Step 6: productive time (added by the owner)
+
+- [x] 31. Split a finished session's time and edit it later
+- [x] 32. Productive time first for today, week and month. The streak counts only productive time
+- [x] 33. Six months of progress and applications sent
+- [x] 34. Weekly or monthly PDF report
+- [ ] 35. **You:** try it on the phone (checklist rows 48 to 53)
+- [ ] 36. Productive time on the web dashboard
+
 Later: AI coaching and RAG assistance.
 
 ## Getting the most from the Pro plan

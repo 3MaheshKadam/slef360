@@ -52,11 +52,19 @@ class MainActivity : ComponentActivity() {
     private val routines: RoutineViewModel by viewModels()
     private val sync: SyncViewModel by viewModels()
 
+    /** The user came from the notification of a finished session. */
+    private var wantsSplit by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) answer(intent)
-        setContent { FocusTheme { App(model, study, interviews, routines, progress, sync) } }
+        setContent {
+            FocusTheme {
+                App(model, study, interviews, routines, progress, sync)
+                if (wantsSplit) SplitLatest(model, study) { wantsSplit = false }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -66,7 +74,10 @@ class MainActivity : ComponentActivity() {
 
     private fun answer(intent: Intent) {
         intent.data?.let(sync::onReturn)
-        if (intent.action == PaymentPause.ACTION_TURN_ON) PaymentPause.openSwitch(this)
+        when (intent.action) {
+            PaymentPause.ACTION_TURN_ON -> PaymentPause.openSwitch(this)
+            ACTION_SPLIT -> wantsSplit = true
+        }
     }
 
     override fun onResume() {
@@ -75,6 +86,17 @@ class MainActivity : ComponentActivity() {
         study.refresh()
         progress.refresh()
     }
+
+    companion object {
+        const val ACTION_SPLIT = "dev.focusforge.app.SPLIT"
+    }
+}
+
+@Composable
+private fun SplitLatest(model: MainViewModel, study: StudyViewModel, onClose: () -> Unit) {
+    val session by model.session.collectAsStateWithLifecycle()
+    val today by study.progress.collectAsStateWithLifecycle()
+    if (session == null) today?.toSplit?.firstOrNull()?.let { SplitSession(study, it, onClose) }
 }
 
 private enum class Page(val label: String, @param:DrawableRes val icon: Int) {

@@ -32,7 +32,7 @@ import dev.focusforge.app.data.StudyTargets
 import dev.focusforge.app.data.TopicRow
 import dev.focusforge.core.RevisionPlan
 
-/** Today's study time against the goal. Opens the goals. */
+/** Today's productive time against the goal. Opens the goals. */
 @Composable
 fun TodayFigure(model: StudyViewModel) {
     val today by model.progress.collectAsStateWithLifecycle()
@@ -43,12 +43,12 @@ fun TodayFigure(model: StudyViewModel) {
         Modifier.clickable(onClickLabel = "Edit goals") { editing = true }.padding(top = 4.dp, end = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(shortDuration(progress.studiedMs), style = MaterialTheme.typography.displaySmall)
+        Text(shortDuration(progress.productiveMs), style = MaterialTheme.typography.displaySmall)
         Muted(
-            "of ${duration(goalMs)} today" +
+            "productive of ${duration(goalMs)}" +
                 if (progress.streak > 0) ", ${count(progress.streak, "day")} in a row" else "",
         )
-        val share by animateFloatAsState((progress.studiedMs / goalMs.toFloat()).coerceAtMost(1f), label = "goal")
+        val share by animateFloatAsState((progress.productiveMs / goalMs.toFloat()).coerceAtMost(1f), label = "goal")
         LinearProgressIndicator(
             progress = { share },
             modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp),
@@ -65,11 +65,11 @@ fun TodayFigure(model: StudyViewModel) {
     }
 }
 
-/** The session waiting for a review, the revisions that are due and the next routine. */
+/** The sessions waiting to be split, the revisions that are due and the next routine. */
 @Composable
 fun NextUp(model: StudyViewModel, routine: String?) {
     val today by model.progress.collectAsStateWithLifecycle()
-    var reviewing by remember { mutableStateOf<FinishedSession?>(null) }
+    var splitting by remember { mutableStateOf<FinishedSession?>(null) }
     var revising by remember { mutableStateOf<TopicRow?>(null) }
     val progress = today ?: return
 
@@ -83,11 +83,17 @@ fun NextUp(model: StudyViewModel, routine: String?) {
             }
         }
     }
-    progress.toReview?.let { finished -> Line("Review last session", finished.session.topic) { reviewing = finished } }
+    progress.toSplit.firstOrNull()?.let { finished ->
+        val more = progress.toSplit.size - 1
+        Line(
+            if (more == 0) "Split your time" else "Split your time, $more more waiting",
+            "${finished.session.topic}, ${duration(finished.session.durationMs)}",
+        ) { splitting = finished }
+    }
     progress.due.forEach { topic -> Line("Revise today", topic.name) { revising = topic } }
     routine?.let { Line("Next routine", it, onClick = null) }
 
-    reviewing?.let { finished -> ReviewSession(model, finished) { reviewing = null } }
+    splitting?.let { finished -> SplitSession(model, finished) { splitting = null } }
     revising?.let { topic ->
         RevisionDialog(
             topic,
@@ -95,20 +101,6 @@ fun NextUp(model: StudyViewModel, routine: String?) {
             onDismiss = { revising = null },
         )
     }
-}
-
-@Composable
-fun ReviewSession(model: StudyViewModel, finished: FinishedSession, onClose: () -> Unit) {
-    val tracks by model.tracks.collectAsStateWithLifecycle()
-    SessionReviewDialog(
-        finished = finished,
-        topic = tracks.orEmpty().flatMap { it.topics }.find { it.id == finished.session.topicId },
-        onSave = { theory, confidence, recalled ->
-            model.review(finished.session, theory, confidence, recalled)
-            onClose()
-        },
-        onDismiss = onClose,
-    )
 }
 
 @Composable
@@ -130,7 +122,7 @@ private fun GoalsDialog(targets: StudyTargets, onDismiss: () -> Unit, onSave: (S
                 OutlinedTextField(
                     minutes,
                     { minutes = it },
-                    label = { Text("Study minutes a day") },
+                    label = { Text("Productive minutes a day") },
                     isError = goodMinutes == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,

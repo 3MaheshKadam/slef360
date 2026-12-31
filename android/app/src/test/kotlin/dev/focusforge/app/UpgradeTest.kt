@@ -5,10 +5,13 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import dev.focusforge.app.data.FocusDatabase
+import dev.focusforge.app.data.isUnsplit
+import dev.focusforge.app.data.timeLog
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,11 +22,13 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class UpgradeTest {
-    @Test fun `history from version 1 survives the upgrade`() = runBlocking {
+    @Test fun `history from every older version survives the upgrade`() = (1..9).forEach(::upgradeFrom)
+
+    private fun upgradeFrom(version: Int) = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val file = context.getDatabasePath("upgrade.db").also { it.parentFile?.mkdirs() }
+        val file = context.getDatabasePath("upgrade$version.db").also { it.parentFile?.mkdirs() }
         SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
-            val schema = JSONObject(File("schemas/${FocusDatabase::class.java.name}/1.json").readText())
+            val schema = JSONObject(File("schemas/${FocusDatabase::class.java.name}/$version.json").readText())
                 .getJSONObject("database")
             val entities = schema.getJSONArray("entities")
             for (i in 0 until entities.length()) {
@@ -43,7 +48,7 @@ class UpgradeTest {
                     "VALUES ('s1', 'RAG', 'STRICT', 'COMPLETED', 1000, 901000, 'a', 900000, 901000, 5, 1)",
             )
             old.execSQL("INSERT INTO attempt (sessionId, packageName, atMs) VALUES ('s1', 'a', 2000)")
-            old.version = 1
+            old.version = version
         }
 
         val database = Room.databaseBuilder(context, FocusDatabase::class.java, file.path).build()
@@ -51,6 +56,9 @@ class UpgradeTest {
         assertEquals("RAG", kept.session.topic)
         assertEquals(1, kept.attempts)
         assertEquals(900_000, kept.session.durationMs)
+        assertFalse("nobody is asked to split old sessions", kept.isUnsplit)
+        val log = listOf(kept).timeLog()
+        assertEquals("old sessions still count as study", 900_000, log.productiveByDay.values.single())
         database.close()
     }
 }

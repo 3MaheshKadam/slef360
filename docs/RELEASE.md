@@ -22,7 +22,7 @@ and the phone connected with USB debugging on ([how](S24-CHECKLIST.md#install)).
 5. Install it:
 
    ```
-   ..\adb install -r focusforge-0.11.0.apk
+   ..\adb install -r focusforge-0.12.0.apk
    ```
 
 If adb says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, **do not uninstall the app**. That would delete your

@@ -109,7 +109,7 @@ If 10 or 12 fails, note the app's version. Until it is fixed, tap the app under 
 | 44 | Edit a routine and type a name | The keyboard does not cover the field or Save | |
 | 45 | Open a blocked app during Strict | The new blocking page shows the time left | |
 
-## Signed app (0.11.0)
+## Signed app (0.12.0)
 
 Install it with [RELEASE.md](RELEASE.md).
 
@@ -117,6 +117,17 @@ Install it with [RELEASE.md](RELEASE.md).
 |---|---|---|---|
 | 46 | Before and after installing, look at Past sessions, Routines and Study | Everything is still there | |
 | 47 | Start a 2-minute Strict session and open a blocked app | It is blocked. If not, switch the blocker off and on in Accessibility | |
+
+## Productive time (0.12.0)
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| 48 | Look at Progress after the update | Old sessions count as study and the streak is unchanged | |
+| 49 | Finish a 5-minute session and tap its notification | The split page opens. After Save the time counts on Focus | |
+| 50 | Past sessions: open it again and move minutes to Wasted | The productive time goes down | |
+| 51 | During a Strict session, open Past sessions | The running session cannot be split and blocking continues | |
+| 52 | Tap +1 at Applications sent, then minus | The count goes up and down | |
+| 53 | Share a report, pick a week and send it to yourself | A one-page PDF opens on the other side | |
 
 ## Web dashboard
 

@@ -4,7 +4,7 @@ A personal Android app that protects study time, with an optional web dashboard.
 
 | Choose a mode | Study | Plan the day | See the results |
 |---|---|---|---|
-| <img src="docs/screenshots/focus.png" width="200" alt="Focus tab with 45 minutes and Strict chosen"> | <img src="docs/screenshots/session.png" width="200" alt="Running Strict session with a countdown"> | <img src="docs/screenshots/routines.png" width="200" alt="Routines on a timeline of the day"> | <img src="docs/screenshots/progress.png" width="200" alt="Progress tab with a screen time ring, daily bars and top apps"> |
+| <img src="docs/screenshots/focus.png" width="200" alt="Focus tab with 45 minutes and Strict chosen"> | <img src="docs/screenshots/session.png" width="200" alt="Running Strict session with a countdown"> | <img src="docs/screenshots/routines.png" width="200" alt="Routines on a timeline of the day"> | <img src="docs/screenshots/progress.png" width="200" alt="Progress tab with the week's productive time split by kind"> |
 
 The screenshots use sample data.
 

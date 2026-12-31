@@ -16,6 +16,7 @@ import dev.focusforge.app.voice.CommandRunner
 import dev.focusforge.core.ClockReading
 import dev.focusforge.core.CommandParser
 import dev.focusforge.core.StudyMode
+import dev.focusforge.core.TimeKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -47,7 +48,7 @@ class CommandRunnerTest {
     private val scope = CoroutineScope(Job())
     private val sessions = SessionRepository(database.sessions(), { now }, Silent, scope)
     private val routines = RoutineRunner(database.routines(), sessions, { strictApps }, { now }, {})
-    private val study = StudyRepository(database.study(), StudySettings(context), { now })
+    private val study = StudyRepository(database.study(), database.time(), StudySettings(context), { now })
     private val runner = CommandRunner(sessions, routines, study, { now }, { strictApps }, { blockerReady })
 
     private suspend fun say(sentence: String): Answer = runner.run(CommandParser.parse(sentence)!!)
@@ -67,10 +68,14 @@ class CommandRunnerTest {
         assertEquals("RAG", active()?.topic)
         pass(10)
         assertEquals("15 minutes left", say("how much time is left").text)
-        assertEquals("You studied 10 minutes today", say("how much did I study today").text)
+        val unsplit = "Nothing productive yet today. 10 minutes not split yet"
+        assertEquals(unsplit, say("how much did I study today").text)
         assertEquals("Session ended", say("stop").text)
         assertNull(active())
-        assertEquals("You studied 10 minutes today", say("how much did I study today").text)
+        assertEquals(unsplit, say("how much did I study today").text)
+        val finished = database.sessions().observeHistory().first().single().session
+        study.splitSession(finished, mapOf(TimeKind.PROJECT to 8, TimeKind.WASTED to 2))
+        assertEquals("8 minutes productive today", say("how much did I study today").text)
     }
 
     @Test fun `strict waits for the caller and cannot be ended`() = runBlocking {
@@ -101,7 +106,7 @@ class CommandRunnerTest {
         assertEquals("Normal, 2 rounds of 50 minutes. Started", say("start pomodoro 50 minutes 2 rounds").text)
         pass(52)
         assertEquals("3 minutes left in break after round 1", say("time left").text)
-        assertEquals("You studied 50 minutes today", say("how much did I study today").text)
+        assertEquals("Nothing productive yet today. 50 minutes not split yet", say("how much did I study today").text)
         say("stop")
         assertEquals("Stopwatch started, DSA", say("start stopwatch for DSA").text)
         pass(61)

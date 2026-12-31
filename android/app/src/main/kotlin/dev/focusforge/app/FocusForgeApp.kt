@@ -19,6 +19,7 @@ import dev.focusforge.app.data.RoutineDao
 import dev.focusforge.app.data.SessionDao
 import dev.focusforge.app.data.SessionSignals
 import dev.focusforge.app.data.StudyDao
+import dev.focusforge.app.data.TimeDao
 import dev.focusforge.app.data.UsageDao
 import dev.focusforge.app.block.AndroidRoutineAlarm
 import dev.focusforge.app.block.AndroidSessionSignals
@@ -61,6 +62,9 @@ object AppModule {
 
     @Provides
     fun pauseDao(database: FocusDatabase): PauseDao = database.pauses()
+
+    @Provides
+    fun timeDao(database: FocusDatabase): TimeDao = database.time()
 
     @Provides
     fun cloud(cloud: HttpCloud): Cloud = cloud

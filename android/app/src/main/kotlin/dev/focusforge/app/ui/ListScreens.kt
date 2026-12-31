@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.focusforge.app.data.FinishedSession
+import dev.focusforge.app.data.isUnsplit
+import dev.focusforge.app.data.split
 import dev.focusforge.app.data.SessionStatus
 import dev.focusforge.core.StudyMode
 
@@ -44,16 +46,22 @@ fun HistoryScreen(model: MainViewModel, study: StudyViewModel) {
                 if (session.mode != StudyMode.NORMAL && finished.pausedMs > 0) {
                     Muted("Blocker off for ${duration(finished.pausedMs)}")
                 }
+                val split = finished.split
+                if (finished.isUnsplit) {
+                    Text("Not split yet", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                } else if (split.minutes.isNotEmpty()) {
+                    val left = if (split.leftMinutes > 0) ", ${duration(split.leftMinutes * 60_000L)} not split" else ""
+                    Muted(split.minutes.entries.sortedBy { it.key }.joinToString { (kind, spent) -> "${kind.label} ${duration(spent * 60_000L)}" } + left)
+                }
                 if (review != null) {
-                    Muted(
-                        "Theory ${review.theoryMinutes} min, practice ${review.practiceMinutes} min, " +
-                            "confidence ${review.confidence} of 5",
-                    )
+                    val older = if (review.theoryMinutes + review.practiceMinutes == 0) ""
+                    else "Theory ${review.theoryMinutes} min, practice ${review.practiceMinutes} min, "
+                    Muted("${older}confidence ${review.confidence} of 5".replaceFirstChar { it.uppercase() })
                 }
             }
         }
     }
-    reviewing?.let { finished -> ReviewSession(study, finished) { reviewing = null } }
+    reviewing?.let { finished -> SplitSession(study, finished) { reviewing = null } }
 }
 
 /** Pages below another one have their title in the [BackBar]. */

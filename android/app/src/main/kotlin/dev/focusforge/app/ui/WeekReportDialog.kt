@@ -49,7 +49,7 @@ fun WeekReportDialog(week: WeekReport, usage: ScreenTime, focus: FocusTime, onCl
             .filter { week.usage.of(it) >= 60_000 }
             .forEach { kind -> add { KindCard(week, kind, usage) } }
         if (before != null) add { SavedCard(before, week.usage) }
-        if (focus.during(week.days) > 0) add { FocusCard(week, focus) }
+        if (focus.log.productive(week.days) > 0) add { FocusCard(week, focus) }
     }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         MatchSystemBars()
@@ -116,8 +116,8 @@ private fun SummaryCard(week: WeekReport, focus: FocusTime) {
     }
     Section(null) {
         Row {
-            Figure(shortDuration(focus.during(week.days) / 7), "focus a day", Modifier.weight(1f))
-            Figure("${focus.stoppedByDay.filterKeys { it in week.days }.values.sum()}", "distractions stopped", Modifier.weight(1f))
+            Figure(shortDuration(focus.log.productive(week.days) / 7), "productive a day", Modifier.weight(1f))
+            Figure("${focus.stoppedByDay.filterKeys { it in week.days }.values.sum()}", "blocked", Modifier.weight(1f))
         }
     }
 }
@@ -176,6 +176,6 @@ private fun SavedCard(before: DailyUsage, after: DailyUsage) {
 
 @Composable
 private fun FocusCard(week: WeekReport, focus: FocusTime) {
-    CardTitle("You focused for\n${shortDuration(focus.during(week.days))}")
+    CardTitle("${shortDuration(focus.log.productive(week.days))}\nof productive time")
     Section(null) { FocusBars(focus, week.days) }
 }
