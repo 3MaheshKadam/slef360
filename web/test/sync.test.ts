@@ -69,6 +69,18 @@ describe.skipIf(!url)("sync", () => {
     expect((await db.phone.findFirst())?.lastSyncAt).not.toBeNull();
   });
 
+  it("saves where the time went, and applications", async () => {
+    const userId = await newUser("a@example.com");
+    const token = await connect(userId);
+    await send(token, all);
+    expect(await db.focusSession.findFirst(), "an app that cannot split").toMatchObject({ time: null });
+    await send(token, { sessions: [{ ...session, time: {} }], applications: [{ day: 20_833, sent: 2 }] });
+    expect(await db.focusSession.findFirst()).toMatchObject({ time: {} });
+    await send(token, { sessions: [{ ...session, time: { STUDY: 600, WASTED: 300 } }], applications: [{ day: 20_833, sent: 3 }] });
+    expect(await db.focusSession.findFirst()).toMatchObject({ time: { STUDY: 600, WASTED: 300 } });
+    expect(await db.applicationDay.findMany({ where: { userId } })).toMatchObject([{ sent: 3 }]);
+  });
+
   it("never touches the records of someone else, even with the same ids", async () => {
     const mine = await newUser("a@example.com");
     const other = await newUser("b@example.com");

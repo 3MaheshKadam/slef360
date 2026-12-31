@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FocusForge API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     The phone is the source of truth. It uploads finished records and applies edits made on the web.
     Every record has an id made by the phone and belongs to the phone's owner, so sending it again only
@@ -156,6 +156,20 @@ components:
                   theoryMinutes: { type: integer }
                   practiceMinutes: { type: integer }
                   confidence: { type: integer, minimum: 1, maximum: 5 }
+              time:
+                type: object
+                description: Seconds for each kind. Empty while the user has not split the session. Apps before 0.13.0 leave it out.
+                propertyNames: { enum: [STUDY, PROJECT, INTERVIEW, APPLICATIONS, QUIET, WASTED, OFFICE] }
+                additionalProperties: { type: integer }
+        applications:
+          type: array
+          description: Job applications sent, counted per day
+          items:
+            type: object
+            required: [day, sent]
+            properties:
+              day: { type: integer }
+              sent: { type: integer }
         routines:
           type: array
           items:

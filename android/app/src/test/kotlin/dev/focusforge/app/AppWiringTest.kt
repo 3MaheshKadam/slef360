@@ -11,6 +11,7 @@ import dev.focusforge.app.block.PaymentPause
 import dev.focusforge.app.block.SettleReceiver
 import dev.focusforge.app.data.RoutineRow
 import dev.focusforge.app.data.SessionStatus
+import dev.focusforge.app.sync.SyncSchedule
 import dev.focusforge.core.BlockReason
 import dev.focusforge.core.DisciplineRule
 import dev.focusforge.core.Pomodoro
@@ -107,6 +108,27 @@ class AppWiringTest {
         service.open("com.instagram.android")
         val blocked = shadowOf(app).nextStartedActivity
         assertEquals(BlockReason.DISCIPLINE.name, blocked.getStringExtra(BlockActivity.EXTRA_REASON))
+    }
+
+    @Test fun `the night alarm syncs a connected phone and sets the next one`() {
+        val config = androidx.work.Configuration.Builder().build()
+        androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(app, config)
+        val work = androidx.work.WorkManager.getInstance(app)
+        fun nights() = work.getWorkInfosForUniqueWork("night_sync").get().size
+        val alarms = shadowOf(app.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager)
+        val store = dev.focusforge.app.sync.CloudStore(app)
+        val ring = Intent(app, SettleReceiver::class.java).setAction(SyncSchedule.ACTION_NIGHT)
+
+        app.sendBroadcast(ring)
+        repeat(20) { ShadowLooper.idleMainLooper(); Thread.sleep(20) }
+        assertEquals("not connected", 0, alarms.scheduledAlarms.size)
+        assertEquals(0, nights())
+
+        runBlocking { store.update { it.copy(address = "https://localhost", token = "t") } }
+        app.sendBroadcast(ring)
+        waitFor("the sync") { nights() == 1 }
+        assertEquals(1, alarms.scheduledAlarms.size)
+        runBlocking { store.update { dev.focusforge.app.sync.CloudState() } }
     }
 
     @Test fun `each pomodoro round and break sets the next alarm and shows one notification`() {

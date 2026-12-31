@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { KINDS } from "@/lib/time";
 import type { Phone, PrismaClient } from "@/generated/prisma/client";
 
 /** Must match contracts/openapi.yaml. */
@@ -35,6 +36,7 @@ export const syncRequest = z.object({
     review: z.object({
       theoryMinutes: count, practiceMinutes: count, confidence: z.number().int().min(1).max(5),
     }).nullish(),
+    time: z.partialRecord(z.enum(KINDS), count).optional(),
   })),
   routines: list(z.object({
     id, name: text, dayBits: z.number().int().min(0).max(127),
@@ -44,6 +46,7 @@ export const syncRequest = z.object({
   days: list(z.object({
     day, productiveMinutes: count, distractingMinutes: count, otherMinutes: count,
   })),
+  applications: list(z.object({ day, sent: count })),
   deleted: z.object({ tracks: list(id), topics: list(id), routines: list(id) }).partial().default({}),
   editResults: list(z.object({ id, applied: z.boolean() })),
 });
@@ -78,6 +81,8 @@ export async function applySync(db: PrismaClient, phone: Phone, sent: SyncReques
       db.routine.upsert({ where: key(routine.id), create: { userId, ...routine }, update: routine })),
     ...sent.days.map((entry) =>
       db.phoneDay.upsert({ where: { userId_day: { userId, day: entry.day } }, create: { userId, ...entry }, update: entry })),
+    ...sent.applications.map((entry) =>
+      db.applicationDay.upsert({ where: { userId_day: { userId, day: entry.day } }, create: { userId, ...entry }, update: entry })),
     db.topic.deleteMany({ where: mine(sent.deleted.topics) }),
     db.track.deleteMany({ where: mine(sent.deleted.tracks) }),
     db.routine.deleteMany({ where: mine(sent.deleted.routines) }),

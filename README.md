@@ -6,6 +6,8 @@ A personal Android app that protects study time, with an optional web dashboard.
 |---|---|---|---|
 | <img src="docs/screenshots/focus.png" width="200" alt="Focus tab with 45 minutes and Strict chosen"> | <img src="docs/screenshots/session.png" width="200" alt="Running Strict session with a countdown"> | <img src="docs/screenshots/routines.png" width="200" alt="Routines on a timeline of the day"> | <img src="docs/screenshots/progress.png" width="200" alt="Progress tab with the week's productive time split by kind"> |
 
+<img src="docs/screenshots/dashboard.png" width="640" alt="Web dashboard with the week's productive time, the last 14 days and the last 6 months">
+
 The screenshots use sample data.
 
 | Folder | What it holds |
@@ -31,7 +33,7 @@ See [web/README.md](web/README.md) for the web part.
 ## Sync
 
 Off until you connect the phone to your own dashboard ([setup](docs/WEB-SETUP.md)). It then sends finished
-sessions, topics with notes, goals, routines and daily screen time totals, never app names or what is on
+sessions with where their time went, applications sent, topics with notes, goals, routines and daily screen time totals, never app names or what is on
 the screen. The phone keeps the original of everything. Changes made on the web wait until the phone takes
 them over, and none of them can end or shorten a session. Blocking works without it.
 

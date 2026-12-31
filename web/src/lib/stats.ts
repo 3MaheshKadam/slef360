@@ -1,7 +1,9 @@
+const DAY_MS = 86_400_000;
+
 /** Days are counted from 1970-01-01 in the phone's time zone, as in the app. */
 export function dayIn(timeZone: string, now = new Date()): number {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-  return Date.parse(`${parts.format(now)}T00:00:00Z`) / 86_400_000;
+  return Date.parse(`${parts.format(now)}T00:00:00Z`) / DAY_MS;
 }
 
 /** The same rule as StudyGoal.kt: today adds to the streak once it is reached, and does not break it before. */
@@ -16,11 +18,25 @@ export function streak(secondsByDay: Map<number, number>, targetSeconds: number,
   return days;
 }
 
-export function secondsByDay(sessions: { day: number; focusSeconds: number }[]): Map<number, number> {
-  const days = new Map<number, number>();
-  for (const { day, focusSeconds } of sessions) days.set(day, (days.get(day) ?? 0) + focusSeconds);
-  return days;
+/** A range of days, with both ends in it. */
+export type Days = { first: number; last: number };
+
+export const isIn = (day: number, days: Days) => day >= days.first && day <= days.last;
+
+/** Monday to Sunday. Day 0 was a Thursday. */
+export function week(day: number): Days {
+  const monday = day - ((day + 3) % 7);
+  return { first: monday, last: monday + 6 };
 }
+
+export function month(day: number): Days {
+  const date = new Date(day * DAY_MS);
+  const [year, index] = [date.getUTCFullYear(), date.getUTCMonth()];
+  return { first: Date.UTC(year, index, 1) / DAY_MS, last: Date.UTC(year, index + 1, 0) / DAY_MS };
+}
+
+/** The last 26 weeks, oldest first. The last one is the week of [today]. */
+export const halfYear = (today: number): Days[] => Array.from({ length: 26 }, (_, index) => week(today - 7 * (25 - index)));
 
 export function duration(minutes: number): string {
   const whole = Math.floor(minutes);
@@ -29,9 +45,11 @@ export function duration(minutes: number): string {
 }
 
 const dayFormat = (options: Intl.DateTimeFormatOptions) => (day: number) =>
-  new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" }).format(new Date(day * 86_400_000));
+  new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" }).format(new Date(day * DAY_MS));
 
 export const weekday = dayFormat({ weekday: "short" });
+export const dayAndMonth = dayFormat({ day: "numeric", month: "short" });
+export const monthName = dayFormat({ month: "short" });
 export const shortDate = dayFormat({ weekday: "short", day: "numeric", month: "short" });
 
 export function relativeDay(day: number, today: number): string {

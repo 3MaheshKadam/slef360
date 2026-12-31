@@ -42,7 +42,7 @@ private fun Connected(state: SyncUi, model: SyncViewModel) {
     val context = LocalContext.current
     Text(if (state.isBusy) "Syncing" else state.note, style = MaterialTheme.typography.headlineSmall)
     state.problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    Muted("Syncs about every 30 minutes")
+    Muted("Syncs about every 30 minutes and just after midnight")
     MainButton("Sync now", enabled = !state.isBusy, onClick = model::syncNow)
     InlineAction("Open dashboard") { context.browse(state.cloud.address) }
     InlineAction("Disconnect") { model.disconnect() }
@@ -57,7 +57,7 @@ private fun NotConnected(state: SyncUi, model: SyncViewModel) {
     val address = typed ?: state.cloud.address.removePrefix("https://")
     Text("Your study on the web", style = MaterialTheme.typography.headlineMedium)
     state.problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    Text("Sends sessions, topics with notes, goals, routines and daily screen time totals")
+    Text("Sends sessions with where their time went, applications sent, topics with notes, goals, routines and daily screen time totals")
     Muted("App names and what is on your screen stay on this phone")
     TextField(
         value = address,

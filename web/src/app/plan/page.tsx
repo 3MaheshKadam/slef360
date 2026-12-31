@@ -9,10 +9,10 @@ import { withEdits } from "@/lib/edits";
 export const metadata: Metadata = { title: "Plan | FocusForge" };
 
 export default function PlanPage() {
-  return <Private content={Plan} />;
+  return <Private content={plan} />;
 }
 
-async function Plan({ user, db }: { user: SignedIn; db: PrismaClient }) {
+async function plan({ user, db }: { user: SignedIn; db: PrismaClient }) {
   const userId = user.id;
   const [settings, tracks, routines, edits] = await Promise.all([
     db.studySettings.findUnique({ where: { userId } }),
@@ -20,15 +20,22 @@ async function Plan({ user, db }: { user: SignedIn; db: PrismaClient }) {
     db.routine.findMany({ where: { userId }, orderBy: { startMinute: "asc" } }),
     db.edit.findMany({ where: { userId } }),
   ]);
-  if (!settings) return <p>Nothing here until the phone has synced once.</p>;
+  if (!settings) {
+    return <div className="wrap page"><h1>Plan</h1><p className="muted">Nothing here until the phone has synced once.</p></div>;
+  }
   const goals = withEdits(settings, "settings", "", edits);
+  const shownRoutines = routines.map((saved) => withEdits(saved, "routine", saved.id, edits));
 
   return (
-    <>
-      <p className="muted">Changes reach your phone at its next sync.</p>
-      <section className="panel">
-        <h2>Goals <State {...goals} /></h2>
+    <div className="wrap page">
+      <header>
+        <h1>Plan</h1>
+        <p className="muted">Changes reach your phone at its next sync.</p>
+      </header>
+      <section className="part">
+        <h2>Goals</h2>
         <form action={saveGoals} className="fields">
+          <State {...goals} />
           <label>
             Hours a day
             <input name="hours" type="number" min="0.5" max="16" step="any" required
@@ -43,38 +50,40 @@ async function Plan({ user, db }: { user: SignedIn; db: PrismaClient }) {
       </section>
 
       {routines.length > 0 && (
-        <section className="panel">
+        <section className="part">
           <h2>Routines</h2>
+          <div>
+          <DayStrip routines={shownRoutines.map((it) => it.record)} />
           <ul className="rows">
-            {routines.map((saved) => {
-              const { record: routine, ...state } = withEdits(saved, "routine", saved.id, edits);
+            {shownRoutines.map(({ record: routine, ...state }) => {
               return (
                 <li key={routine.id}>
                   <span>
-                    {routine.name} <State {...state} />
-                    <small>{time(routine.startMinute)} to {time(routine.endMinute)}</small>
+                    <b>{routine.name}</b>
+                    <small>{time(routine.startMinute)} to {time(routine.endMinute)}, {daysOf(routine.dayBits)}</small>
+                    <State {...state} />
                   </span>
                   <form action={switchRoutine.bind(null, routine.id, !routine.isOn)}>
-                    <Submit>
-                      {routine.isOn ? "Turn off" : "Turn on"}<span className="hidden"> {routine.name}</span>
-                    </Submit>
+                    <Submit className="toggle" role="switch" aria-checked={routine.isOn} aria-label={routine.name} />
                   </form>
                 </li>
               );
             })}
           </ul>
+          </div>
         </section>
       )}
 
       {tracks.map((track) => (
-        <section className="panel" key={track.id}>
+        <section className="part" key={track.id}>
           <h2>{track.name}</h2>
+          <div>
           {track.topics.length === 0 && <p className="muted">No topics yet</p>}
           {track.topics.map((saved) => {
             const { record: topic, ...state } = withEdits(saved, "topic", saved.id, edits);
             return (
               <details className="topic" key={topic.id}>
-                <summary>{topic.name} {topic.isWeak && <span className="due">Weak</span>} <State {...state} /></summary>
+                <summary><span>{topic.name} {topic.isWeak && <span className="due">Weak</span>} <State {...state} /></span></summary>
                 <form action={saveTopic.bind(null, topic.id)} className="fields">
                   <label>Name<input name="name" required maxLength={200} defaultValue={topic.name} /></label>
                   <label>Notes<textarea name="notes" rows={6} maxLength={20000} defaultValue={topic.notes} /></label>
@@ -86,9 +95,10 @@ async function Plan({ user, db }: { user: SignedIn; db: PrismaClient }) {
               </details>
             );
           })}
+          </div>
         </section>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -96,6 +106,31 @@ function State({ isWaiting, refused }: { isWaiting: boolean; refused: string[] }
   if (isWaiting) return <span className="state">Waiting for your phone</span>;
   if (refused.length > 0) return <span className="state">Also changed on the phone, which kept its version</span>;
   return null;
+}
+
+const DAY_MINUTES = 24 * 60;
+
+/** The day as in the app, with a bar for each routine. One that goes past midnight has two. */
+function DayStrip({ routines }: { routines: { id: string; startMinute: number; endMinute: number; isOn: boolean }[] }) {
+  const bars = routines.flatMap(({ id, startMinute: start, endMinute: end, isOn }) =>
+    (end > start ? [[start, end]] : [[start, DAY_MINUTES], [0, end]]).map(([from, to]) => ({ key: `${id}${from}`, from, to, isOn })));
+  return (
+    <div aria-hidden>
+      <div className="day">
+        {bars.map(({ key, from, to, isOn }) => (
+          <i key={key} className={isOn ? undefined : "off"}
+            style={{ left: `${(from / DAY_MINUTES) * 100}%`, width: `${((to - from) / DAY_MINUTES) * 100}%` }} />
+        ))}
+      </div>
+      <div className="hours"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span><span>12 am</span></div>
+    </div>
+  );
+}
+
+/** Monday is bit 0. */
+function daysOf(bits: number): string {
+  if (bits === 127) return "every day";
+  return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].filter((_, index) => bits & (1 << index)).join(", ");
 }
 
 function time(minute: number): string {

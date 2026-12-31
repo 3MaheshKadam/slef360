@@ -15,8 +15,8 @@ android {
         applicationId = "dev.focusforge.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.12.1"
+        versionCode = 15
+        versionName = "0.13.0"
     }
 
     signingConfigs {
@@ -63,6 +63,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.work.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)

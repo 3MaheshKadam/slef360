@@ -139,4 +139,5 @@ First put it online: [WEB-SETUP.md](WEB-SETUP.md).
 | 35 | Tap Sync now twice and compare the sessions and study time with Progress | Same numbers, nothing twice | |
 | 36 | Change a topic's notes on the web, then tap Sync now | The new notes are in Study | |
 | 37 | Start Strict for 15 minutes, switch its routine off on the web and sync | The session runs to its end | |
+| 54 | Leave the phone overnight with internet on, then look at "Last sync" on the dashboard | A time after 12:01 AM, and yesterday is complete | |
 | 38 | Leave it a day | It synced by itself, and battery use looks normal | |

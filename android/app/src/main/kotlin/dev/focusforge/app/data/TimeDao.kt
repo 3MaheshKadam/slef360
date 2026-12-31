@@ -65,17 +65,19 @@ val FinishedSession.split: TimeSplit
 /** The session still waits for the user to say where its time went. */
 val FinishedSession.isUnsplit: Boolean get() = parts.isEmpty() && !session.countsAsStudy && session.fullMinutes > 0
 
+/** Milliseconds for each kind. Sessions from before splitting existed are all study. */
+val FinishedSession.time: Map<TimeKind, Long>
+    get() = when {
+        parts.isNotEmpty() -> parts.associate { it.kind to it.minutes * 60_000L }
+        session.countsAsStudy -> mapOf(TimeKind.STUDY to session.durationMs.coerceAtLeast(0))
+        else -> emptyMap()
+    }
+
 fun List<FinishedSession>.timeLog(): TimeLog {
     val days = groupBy { StudyRepository.dayOf(it.session.startedAtMs) }
     return TimeLog(
         days.mapValues { (_, sessions) ->
-            sessions.flatMap { finished ->
-                when {
-                    finished.parts.isNotEmpty() -> finished.parts.map { it.kind to it.minutes * 60_000L }
-                    finished.session.countsAsStudy -> listOf(TimeKind.STUDY to finished.session.durationMs.coerceAtLeast(0))
-                    else -> emptyList()
-                }
-            }.groupingBy { it.first }.fold(0L) { sum, part -> sum + part.second }
+            sessions.flatMap { it.time.toList() }.groupingBy { it.first }.fold(0L) { sum, part -> sum + part.second }
         },
         days.mapValues { (_, sessions) ->
             sessions.filter { it.parts.isNotEmpty() || it.isUnsplit }.sumOf { it.split.leftMinutes * 60_000L }

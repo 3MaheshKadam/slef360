@@ -42,6 +42,7 @@ model User {
   sessions      FocusSession[]
   routines      Routine[]
   days          PhoneDay[]
+  applications  ApplicationDay[]
   edits         Edit[]
 }
 
@@ -178,6 +179,9 @@ model FocusSession {
   theoryMinutes   Int?
   practiceMinutes Int?
   confidence      Int?
+  /// Seconds for each kind of time, for example {"STUDY": 1800}. Empty while the user has not split the
+  /// session. Null when it came from an app that cannot split yet.
+  time            Json?
 
   @@id([userId, id])
   @@index([userId, day])
@@ -206,6 +210,16 @@ model PhoneDay {
   productiveMinutes  Int
   distractingMinutes Int
   otherMinutes       Int
+
+  @@id([userId, day])
+}
+
+/// Job applications sent on one day.
+model ApplicationDay {
+  userId String @db.Uuid
+  day    Int
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sent   Int
 
   @@id([userId, day])
 }

@@ -23,8 +23,10 @@ import dev.focusforge.app.sync.CloudStore
 import dev.focusforge.app.sync.CloudSync
 import dev.focusforge.app.sync.PhoneRecords
 import dev.focusforge.app.sync.SyncProblem
+import dev.focusforge.app.sync.SyncSchedule
 import dev.focusforge.core.ClockReading
 import dev.focusforge.core.StudyMode
+import dev.focusforge.core.TimeKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -121,6 +123,34 @@ class SyncTest {
         assertTrue(sync.sync())
         assertEquals(first, web.last.getJSONArray("sessions").getJSONObject(0).getString("id"))
         assertNull(store.read().problem)
+    }
+
+    @Test fun `sends where the time went and the applications`() = runBlocking {
+        connect()
+        finishSession()
+        sync.sync()
+        fun time() = web.last.getJSONArray("sessions").getJSONObject(0).getJSONObject("time")
+        assertEquals("not split yet", 0, time().length())
+
+        val session = sessions.history.first().single().session
+        study.splitSession(session, mapOf(TimeKind.PROJECT to 10, TimeKind.WASTED to 5))
+        study.addApplication()
+        study.addApplication()
+        sync.sync()
+        assertEquals(600, time().getInt("PROJECT"))
+        assertEquals(300, time().getInt("WASTED"))
+        val sent = web.last.getJSONArray("applications").getJSONObject(0)
+        assertEquals(study.today() to 2, sent.getLong("day") to sent.getInt("sent"))
+    }
+
+    @Test fun `the night sync comes at the next minute past midnight`() {
+        val zone = ZoneId.of("Asia/Kolkata")
+        fun next(now: String) = java.time.Instant.ofEpochMilli(
+            SyncSchedule.nextNight(LocalDateTime.parse(now).atZone(zone).toInstant().toEpochMilli(), zone),
+        ).atZone(zone).toLocalDateTime().toString()
+        assertEquals("2027-01-01T00:01", next("2026-12-31T23:59"))
+        assertEquals("2027-01-01T00:01", next("2027-01-01T00:00"))
+        assertEquals("2027-01-02T00:01", next("2027-01-01T00:01"))
     }
 
     @Test fun `sends totals for a day, never the names of apps`() = runBlocking {

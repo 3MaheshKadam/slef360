@@ -102,6 +102,8 @@ with a real Google sign-in.
   changed on the phone too, the phone's value stays.
 - Only goals, topic texts and a routine's switch can be edited on the web. None of them touches a running session.
 - It syncs about every 30 minutes, when there is a network and the battery is not low. Android picks the moment.
+- An alarm at 12:01 AM syncs the finished day. Without a network it waits for one. The alarm is tested with simulated
+  Android, not yet over a night on the phone.
 - Only the Google accounts listed in the server's settings can sign in. One phone per account.
 - Disconnecting stops sending. What was already sent stays on the dashboard until the account's data is deleted.
 
@@ -155,8 +157,8 @@ was checked as a picture; writing and sharing the file can only be tried on the 
 - The streak needs the full daily goal in productive time.
 - Applications sent are counted per day, apart from the time spent on them.
 - The report leaves out app names, topics, wasted and office time.
-- The web dashboard still shows session time. Productive time there comes later.
+- From 0.13.0 the phone also sends the split and the applications, and the dashboard shows both.
 
 ## Next
 
-Follow [TASKS.md](TASKS.md). Next is putting the dashboard online ([steps](WEB-SETUP.md)) and connecting the phone (tasks 19, 25 and 26). A day with a routine on (task 12) is still open.
+Follow [TASKS.md](TASKS.md). Next is comparing the phone and the dashboard after two syncs (task 26). A day with a routine on (task 12) is still open.

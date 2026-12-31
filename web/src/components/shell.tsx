@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { signIn } from "@/app/actions";
-import { Submit } from "@/components/ui";
+import { Dial } from "@/components/dial";
+import { Pages, Submit } from "@/components/ui";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { getAuth, getUser, type SignedIn } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 
 export function Loading() {
-  return <p className="muted" role="status">Loading</p>;
+  return <p className="loading" role="status">Loading</p>;
 }
 
 type Content = (props: { user: SignedIn; db: PrismaClient }) => Promise<React.ReactNode>;
@@ -17,19 +18,33 @@ export function Private({ content }: { content: Content }) {
   return <Suspense fallback={<Loading />}><Gate content={content} /></Suspense>;
 }
 
-async function Gate({ content: Content }: { content: Content }) {
+async function Gate({ content }: { content: Content }) {
   const user = await getUser();
   const db = getDb();
   if (!user || !db) return <SignIn />;
   return (
     <>
-      <nav className="nav" aria-label="Pages">
-        <Link href="/">Dashboard</Link>
-        <Link href="/plan">Plan</Link>
-        <Link href="/account">Account</Link>
-      </nav>
-      <Content user={user} db={db} />
+      <header className="bar wrap">
+        <Link href="/" className="brand">FocusForge</Link>
+        <Pages />
+      </header>
+      <main>{await content({ user, db })}</main>
     </>
+  );
+}
+
+/** A page with one thing to do. */
+export function Front({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <main className="front">
+      <div>
+        <Dial part={0.7} />
+        <section>
+          <h1>{title}</h1>
+          {children}
+        </section>
+      </div>
+    </main>
   );
 }
 
@@ -38,16 +53,15 @@ export function SignIn({ challenge = null, phone = null, wasRefused = false }: {
   phone?: string | null;
   wasRefused?: boolean;
 }) {
-  if (!getAuth()) {
-    return <section className="panel"><h2>Not set up yet</h2><p>The database or the Google sign-in is missing.</p></section>;
-  }
+  if (!getAuth()) return <Front title="Not set up yet"><p>The database or the Google sign-in is missing.</p></Front>;
   return (
-    <section className="panel narrow">
-      <h2>{challenge ? "Sign in to connect your phone" : "Your study records"}</h2>
-      {wasRefused && <p role="alert">That sign-in did not work. Use the Google account this dashboard belongs to.</p>}
+    <Front title={challenge ? "Connect your phone" : "FocusForge"}>
+      {wasRefused
+        ? <p className="alert" role="alert">That sign-in did not work. Use the Google account this dashboard belongs to.</p>
+        : <p>{challenge ? "Sign in first. Then you can agree to connect it." : "See where your time went."}</p>}
       <form action={signIn.bind(null, challenge, phone)}>
-        <Submit className="primary">Sign in with Google</Submit>
+        <Submit>Sign in with Google</Submit>
       </form>
-    </section>
+    </Front>
   );
 }

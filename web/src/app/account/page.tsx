@@ -9,15 +9,17 @@ import { dateTime } from "@/lib/stats";
 export const metadata: Metadata = { title: "Account | FocusForge" };
 
 export default function AccountPage() {
-  return <Private content={Account} />;
+  return <Private content={account} />;
 }
 
-async function Account({ user, db }: { user: SignedIn; db: PrismaClient }) {
+async function account({ user, db }: { user: SignedIn; db: PrismaClient }) {
   const phone = await db.phone.findFirst({ where: { userId: user.id } });
   return (
-    <>
-      <section className="panel narrow">
+    <div className="wrap page">
+      <header><h1>Account</h1></header>
+      <section className="part">
         <h2>Phone</h2>
+        <div>
         {phone ? (
           <>
             <p>
@@ -27,20 +29,25 @@ async function Account({ user, db }: { user: SignedIn; db: PrismaClient }) {
             <form action={disconnectPhone}><Submit>Disconnect</Submit></form>
           </>
         ) : <p>In the app, open Profile, then Sync.</p>}
+        </div>
       </section>
-      <section className="panel narrow">
+      <section className="part">
         <h2>Signed in</h2>
+        <div>
         <p>{user.email}</p>
         <form action={signOut}><Submit>Sign out</Submit></form>
+        </div>
       </section>
-      <section className="panel narrow">
+      <section className="part">
         <h2>Delete online records</h2>
+        <div>
         <p>Your phone keeps its own.</p>
         <details>
           <summary>Delete</summary>
           <form action={deleteEverything}><Submit className="danger">Delete everything online</Submit></form>
         </details>
+        </div>
       </section>
-    </>
+    </div>
   );
 }

@@ -55,7 +55,7 @@ Voice control (added by the owner, not in the original plan)
 - [x] 22. Sync from the phone about every 30 minutes, only with consent, showing the last sync time
 - [x] 23. Edits from the web, which can never shorten a running Strict session
 - [x] 24. Dashboard: study time, phone use, attempts, goals, streaks, revisions
-- [ ] 25. Put the web app online, following [WEB-SETUP.md](WEB-SETUP.md)
+- [x] 25. Put the web app online, following [WEB-SETUP.md](WEB-SETUP.md)
 - [ ] 26. **You:** sync twice and compare totals, then check battery use over a day
 - [ ] 27. Signed private APK: built and scripted. **You:** sign and install it with [RELEASE.md](RELEASE.md), and
   keep the signing key safe
@@ -75,7 +75,8 @@ Needs the sync from step 4. It uses the same commands as voice control.
 - [x] 33. Six months of progress and applications sent
 - [x] 34. Weekly or monthly PDF report
 - [ ] 35. **You:** try it on the phone (checklist rows 48 to 53)
-- [ ] 36. Productive time on the web dashboard
+- [x] 36. Productive time on the web dashboard, in the design of the app
+- [x] 37. A sync just after midnight. **You:** check it the next morning (checklist row 54)
 
 Later: AI coaching and RAG assistance.
 

@@ -10,6 +10,7 @@ import dev.focusforge.app.data.StudySettings
 import dev.focusforge.app.data.TopicRow
 import dev.focusforge.app.data.UsageDiary
 import dev.focusforge.app.data.UsageReader
+import dev.focusforge.app.data.time
 import dev.focusforge.core.AppKind
 import dev.focusforge.core.UsageLog
 import kotlinx.coroutines.flow.first
@@ -18,7 +19,8 @@ import javax.inject.Inject
 
 /** The lists of a request. The names are those in the contract. */
 enum class RecordKind(val list: String) {
-    TRACK("tracks"), TOPIC("topics"), SESSION("sessions"), ROUTINE("routines"), DAY("days"), SETTINGS("settings")
+    TRACK("tracks"), TOPIC("topics"), SESSION("sessions"), ROUTINE("routines"), DAY("days"), APPLICATION("applications"),
+    SETTINGS("settings")
 }
 
 data class Record(val kind: RecordKind, val id: String, val json: JSONObject) {
@@ -64,6 +66,9 @@ class PhoneRecords @Inject constructor(
             sessions.history.first().map(::session) +
             routines.routines.first().map(::routine) +
             days() +
+            study.applications.first().map { (day, sent) ->
+                Record(RecordKind.APPLICATION, day.toString(), json("day" to day, "sent" to sent))
+            } +
             Record(
                 RecordKind.SETTINGS, "",
                 json("dailyMinutes" to targets.dailyMinutes, "careerGoal" to targets.careerGoal),
@@ -114,9 +119,14 @@ class PhoneRecords @Inject constructor(
                 "day" to StudyRepository.dayOf(session.startedAtMs),
                 // A clock that was set back during a session can make old ones negative.
                 "focusSeconds" to (session.durationMs / 1_000).coerceAtLeast(0),
-                "attempts" to finished.attempts, "review" to review,
+                "attempts" to finished.attempts, "review" to review, "time" to time(finished),
             ),
         )
+    }
+
+    /** Seconds for each kind. Empty while the user has not split the session yet. */
+    private fun time(finished: FinishedSession) = JSONObject().apply {
+        finished.time.toSortedMap().forEach { (kind, ms) -> put(kind.name, ms / 1_000) }
     }
 
     private fun routine(routine: RoutineRow) = Record(
