@@ -1,12 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useFormStatus } from "react-dom";
 
 export function Submit(props: React.ComponentProps<"button">) {
   const { pending } = useFormStatus();
   return <button {...props} disabled={pending} aria-busy={pending} />;
+}
+
+/** The browser keeps each page for a few minutes. Coming back to the tab asks for what is new, without a flash. */
+export function KeepFresh() {
+  const router = useRouter();
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, [router]);
+  return null;
 }
 
 const PAGES = [["/", "Progress"], ["/plan", "Plan"], ["/account", "Account"]] as const;

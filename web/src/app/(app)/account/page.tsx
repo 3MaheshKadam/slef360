@@ -1,22 +1,31 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
+import { Suspense } from "react";
 import { deleteEverything, disconnectPhone, signOut } from "@/app/actions";
-import { Private } from "@/components/shell";
 import { Submit } from "@/components/ui";
-import type { PrismaClient } from "@/generated/prisma/client";
-import type { SignedIn } from "@/lib/auth";
+import { getAccess } from "@/lib/auth";
 import { dateTime } from "@/lib/stats";
 
 export const metadata: Metadata = { title: "Account | FocusForge" };
 
 export default function AccountPage() {
-  return <Private content={account} />;
-}
-
-async function account({ user, db }: { user: SignedIn; db: PrismaClient }) {
-  const phone = await db.phone.findFirst({ where: { userId: user.id } });
   return (
     <div className="wrap page">
       <header><h1>Account</h1></header>
+      <Suspense><Account /></Suspense>
+    </div>
+  );
+}
+
+async function Account() {
+  "use cache: private";
+  cacheLife("minutes");
+  const access = await getAccess();
+  if (!access) return null;
+  const { user, db } = access;
+  const phone = await db.phone.findFirst({ where: { userId: user.id } });
+  return (
+    <>
       <section className="part">
         <h2>Phone</h2>
         <div>
@@ -48,6 +57,6 @@ async function account({ user, db }: { user: SignedIn; db: PrismaClient }) {
         </details>
         </div>
       </section>
-    </div>
+    </>
   );
 }

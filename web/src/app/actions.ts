@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth, getUser } from "@/lib/auth";
@@ -16,6 +16,9 @@ async function signedIn() {
   return { user, db };
 }
 
+/** Empties what the browser keeps of every page, so that none shows the time before the change. */
+const refresh = () => revalidatePath("/", "layout");
+
 export async function signIn(challenge: string | null, phone: string | null) {
   const auth = getAuth();
   if (!auth) redirect("/");
@@ -28,6 +31,7 @@ export async function signIn(challenge: string | null, phone: string | null) {
 
 export async function signOut() {
   await getAuth()?.api.signOut({ headers: await headers() });
+  refresh();
   redirect("/");
 }
 
@@ -49,6 +53,7 @@ export async function disconnectPhone() {
 export async function deleteEverything() {
   const { user, db } = await signedIn();
   await db.user.delete({ where: { id: user.id } });
+  refresh();
   redirect("/");
 }
 

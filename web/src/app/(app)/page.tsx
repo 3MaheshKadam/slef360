@@ -1,43 +1,35 @@
-import Link from "next/link";
+import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 import { Columns } from "@/components/charts";
 import { Dial } from "@/components/dial";
-import { Loading, Private, SignIn } from "@/components/shell";
-import type { PrismaClient } from "@/generated/prisma/client";
-import { getUser, type SignedIn } from "@/lib/auth";
+import { During, type Period, Periods, PeriodSwitch } from "@/components/periods";
+import { getAccess } from "@/lib/auth";
 import {
   dateTime, dayAndMonth, dayIn, duration, halfYear, isIn, month, monthName, relativeDay, shortDate, streak, week, weekday,
   type Days,
 } from "@/lib/stats";
 import { describeTime, KIND_NAMES, type Kind, PRODUCTIVE, TimeLog } from "@/lib/time";
 
-export default function Home({ searchParams }: PageProps<"/">) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <Start searchParams={searchParams} />
-    </Suspense>
-  );
+export default function ProgressPage() {
+  return <Suspense fallback={<section className="hero waiting" aria-busy />}><Progress /></Suspense>;
 }
 
-const PERIODS = {
-  today: { name: "Today", days: (today: number): Days => ({ first: today, last: today }) },
-  week: { name: "Week", days: week },
-  month: { name: "Month", days: month },
-};
-type Period = keyof typeof PERIODS;
-
-async function Start({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
-  const { error, show } = await searchParams;
-  if (error && !(await getUser())) return <SignIn wasRefused />;
-  const period = typeof show === "string" && Object.hasOwn(PERIODS, show) ? (show as Period) : "week";
-  return <Private content={(signedIn) => dashboard(signedIn, period)} />;
-}
+const PERIODS: { period: Period; of: (today: number) => Days }[] = [
+  { period: "today", of: (today) => ({ first: today, last: today }) },
+  { period: "week", of: week },
+  { period: "month", of: month },
+];
 
 const DAYS = 14;
 const MODES = { NORMAL: "Normal", DISCIPLINE: "Discipline", STRICT: "Strict" };
 
-async function dashboard({ user, db }: { user: SignedIn; db: PrismaClient }, period: Period) {
-  const userId = user.id;
+async function Progress() {
+  "use cache: private";
+  cacheLife("minutes");
+  const access = await getAccess();
+  if (!access) return null;
+  const { db } = access;
+  const userId = access.user.id;
   const [phone, settings, sessions, applications, phoneDays, due, recent] = await Promise.all([
     db.phone.findFirst({ where: { userId } }),
     db.studySettings.findUnique({ where: { userId } }),
@@ -53,9 +45,9 @@ async function dashboard({ user, db }: { user: SignedIn; db: PrismaClient }, per
   const today = dayIn(timeZone);
   const goal = settings.dailyMinutes;
   const log = new TimeLog(sessions);
-  const days = PERIODS[period].days(today);
+  const periods = PERIODS.map(({ period, of }) => ({ period, days: of(today) }));
   const sent = (range: Days) => applications.filter((it) => isIn(it.day, range)).reduce((sum, it) => sum + it.sent, 0);
-  const stopped = sessions.filter((it) => isIn(it.day, days)).reduce((sum, it) => sum + it.attempts, 0);
+  const stopped = (days: Days) => sessions.filter((it) => isIn(it.day, days)).reduce((sum, it) => sum + it.attempts, 0);
   const lastDays = Array.from({ length: DAYS }, (_, index) => today - DAYS + 1 + index);
   const used = new Map(phoneDays.map((entry) => [entry.day, entry]));
   const weeks = halfYear(today);
@@ -67,16 +59,28 @@ async function dashboard({ user, db }: { user: SignedIn; db: PrismaClient }, per
   }));
 
   return (
-    <>
-      <Hero log={log} days={days} period={period} today={today} goal={goal} />
+    <Periods>
+      <section className="hero" aria-label="Productive time">
+        <div className="wrap">
+          {periods.map(({ period, days }) => (
+            <During key={period} period={period}><Done log={log} days={days} today={today} goal={goal} /></During>
+          ))}
+          <div className="side">
+            <PeriodSwitch />
+            {periods.map(({ period, days }) => (
+              <During key={period} period={period}><Kinds log={log} days={days} all={periods.map((it) => it.days)} /></During>
+            ))}
+          </div>
+        </div>
+      </section>
       <div className="wrap">
         {log.isFromOldApp && (
           <p className="notice">Update the app on your phone and sync once to see where your time went.</p>
         )}
         <dl className="figures">
           <Figure value={count(streak(log.productiveSecondsByDay, goal * 60, today), "day")} name="goal streak" />
-          <Figure value={sent(days)} name="applications sent" />
-          <Figure value={stopped} name="distractions stopped" />
+          <Figure value={each(periods, sent)} name="applications sent" />
+          <Figure value={each(periods, stopped)} name="distractions stopped" />
         </dl>
         <p className="synced">
           {phone?.lastSyncAt ? `Last sync ${dateTime(phone.lastSyncAt, timeZone)}` : "No phone is connected"}
@@ -171,51 +175,48 @@ async function dashboard({ user, db }: { user: SignedIn; db: PrismaClient }, per
           />
         </section>
       </div>
-    </>
+    </Periods>
   );
 }
 
-function Hero({ log, days, period, today, goal }: {
-  log: TimeLog; days: Days; period: Period; today: number; goal: number;
-}) {
+/** One value for each period, of which one shows. */
+function each(periods: { period: Period; days: Days }[], value: (days: Days) => number) {
+  return periods.map(({ period, days }) => <During key={period} period={period}>{value(days)}</During>);
+}
+
+function Done({ log, days, today, goal }: { log: TimeLog; days: Days; today: number; goal: number }) {
   const productive = log.productive(days);
-  const target = period === "today" ? goal : log.goalSoFar(days, goal, today);
+  const isToday = days.first === days.last;
+  const target = isToday ? goal : log.goalSoFar(days, goal, today);
+  return (
+    <Dial part={productive / target}>
+      <strong>{duration(productive)}</strong>
+      <span className="muted">productive, of {duration(target)}{isToday ? "" : " so far"}</span>
+    </Dial>
+  );
+}
+
+/** Lists the same lines for [all] periods, so that nothing moves when another one is chosen. */
+function Kinds({ log, days, all }: { log: TimeLog; days: Days; all: Days[] }) {
   const kinds = PRODUCTIVE.map((kind) => ({ kind, minutes: log.of(kind, days) }));
   const longest = Math.max(1, ...kinds.map((it) => it.minutes));
   const rest = [
-    ...(["QUIET", "WASTED", "OFFICE"] satisfies Kind[]).map((kind) => ({ name: KIND_NAMES[kind], minutes: log.of(kind, days) })),
-    { name: "Not split yet", minutes: log.unsplit(days) },
-  ].filter((it, index) => index === 0 || it.minutes > 0);
+    ...(["QUIET", "WASTED", "OFFICE"] satisfies Kind[]).map((kind) => ({ name: KIND_NAMES[kind], of: (range: Days) => log.of(kind, range) })),
+    { name: "Not split yet", of: (range: Days) => log.unsplit(range) },
+  ].filter((it, index) => index === 0 || all.some((range) => it.of(range) > 0));
   return (
-    <section className="hero" aria-label="Productive time">
-      <div className="wrap">
-        <Dial part={productive / target}>
-          <strong>{duration(productive)}</strong>
-          <span className="muted">
-            productive, of {duration(target)}{period === "today" ? "" : " so far"}
-          </span>
-        </Dial>
-        <div className="side">
-          <nav className="switch" aria-label="Period">
-            {Object.entries(PERIODS).map(([key, { name }]) => (
-              <Link key={key} href={`/?show=${key}`} scroll={false} aria-current={key === period ? "true" : undefined}>{name}</Link>
-            ))}
-          </nav>
-          <ul className="kinds">
-            {kinds.map(({ kind, minutes }) => (
-              <li key={kind}>
-                <span>{KIND_NAMES[kind]}</span>
-                <span>{duration(minutes)}</span>
-                <span className="meter" aria-hidden><i style={{ width: `${(minutes / longest) * 100}%` }} /></span>
-              </li>
-            ))}
-            {rest.map(({ name, minutes }, index) => (
-              <li key={name} className={index === 0 ? "rest first" : "rest"}><span>{name}</span><span>{duration(minutes)}</span></li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
+    <ul className="kinds">
+      {kinds.map(({ kind, minutes }) => (
+        <li key={kind}>
+          <span>{KIND_NAMES[kind]}</span>
+          <span>{duration(minutes)}</span>
+          <span className="meter" aria-hidden><i style={{ width: `${(minutes / longest) * 100}%` }} /></span>
+        </li>
+      ))}
+      {rest.map(({ name, of }, index) => (
+        <li key={name} className={index === 0 ? "rest first" : "rest"}><span>{name}</span><span>{duration(of(days))}</span></li>
+      ))}
+    </ul>
   );
 }
 

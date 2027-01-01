@@ -1,18 +1,31 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
+import { Suspense } from "react";
 import { saveGoals, saveTopic, switchRoutine } from "@/app/actions";
-import { Private } from "@/components/shell";
 import { Submit } from "@/components/ui";
-import type { PrismaClient } from "@/generated/prisma/client";
-import type { SignedIn } from "@/lib/auth";
+import { getAccess } from "@/lib/auth";
 import { withEdits } from "@/lib/edits";
 
 export const metadata: Metadata = { title: "Plan | FocusForge" };
 
 export default function PlanPage() {
-  return <Private content={plan} />;
+  return (
+    <div className="wrap page">
+      <header>
+        <h1>Plan</h1>
+        <p className="muted">Changes reach your phone at its next sync.</p>
+      </header>
+      <Suspense><Plan /></Suspense>
+    </div>
+  );
 }
 
-async function plan({ user, db }: { user: SignedIn; db: PrismaClient }) {
+async function Plan() {
+  "use cache: private";
+  cacheLife("minutes");
+  const access = await getAccess();
+  if (!access) return null;
+  const { user, db } = access;
   const userId = user.id;
   const [settings, tracks, routines, edits] = await Promise.all([
     db.studySettings.findUnique({ where: { userId } }),
@@ -21,17 +34,13 @@ async function plan({ user, db }: { user: SignedIn; db: PrismaClient }) {
     db.edit.findMany({ where: { userId } }),
   ]);
   if (!settings) {
-    return <div className="wrap page"><h1>Plan</h1><p className="muted">Nothing here until the phone has synced once.</p></div>;
+    return <p className="muted">Nothing here until the phone has synced once.</p>;
   }
   const goals = withEdits(settings, "settings", "", edits);
   const shownRoutines = routines.map((saved) => withEdits(saved, "routine", saved.id, edits));
 
   return (
-    <div className="wrap page">
-      <header>
-        <h1>Plan</h1>
-        <p className="muted">Changes reach your phone at its next sync.</p>
-      </header>
+    <>
       <section className="part">
         <h2>Goals</h2>
         <form action={saveGoals} className="fields">
@@ -98,7 +107,7 @@ async function plan({ user, db }: { user: SignedIn; db: PrismaClient }) {
           </div>
         </section>
       ))}
-    </div>
+    </>
   );
 }
 

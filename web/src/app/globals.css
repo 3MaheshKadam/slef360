@@ -81,6 +81,7 @@ small { display: block; color: var(--muted); font-size: 0.875rem; }
 .hero { background: var(--deep); color: var(--deep-ink); border-block: 1px solid var(--deep-line); }
 .hero > .wrap { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 3rem 6rem; align-items: center; padding-block: 3.5rem; }
 .hero :focus-visible { outline-color: var(--deep-mark); }
+.hero.waiting { min-height: 35rem; }
 .hero .muted { color: var(--deep-muted); }
 .dial { position: relative; }
 .dial svg { display: block; width: 100%; }
@@ -89,8 +90,8 @@ small { display: block; color: var(--muted); font-size: 0.875rem; }
 .dial > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .dial strong { font-size: clamp(2.25rem, 11vw, 3.25rem); font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; white-space: nowrap; }
 .switch { display: flex; background: var(--deep-line); border-radius: 99px; padding: 4px; max-width: 22rem; }
-.switch a { flex: 1; text-align: center; color: var(--deep-ink); text-decoration: none; padding: 0.625rem; border-radius: 99px; }
-.switch a[aria-current] { background: var(--deep-mark); color: var(--deep-selected); font-weight: 500; }
+.switch button { flex: 1; min-height: 44px; padding: 0; background: none; color: var(--deep-ink); font-weight: 400; }
+.switch button[aria-pressed="true"] { background: var(--deep-mark); color: var(--deep-selected); font-weight: 500; }
 
 .kinds { list-style: none; margin: 1.75rem 0 0; padding: 0; }
 .kinds li { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; padding-block: 0.625rem; }

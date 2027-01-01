@@ -19,7 +19,7 @@ function createAuth() {
     advanced: { database: { generateId: "uuid" } },
     session: { modelName: "authSession" },
     socialProviders: { google: { clientId, clientSecret, prompt: "select_account" } },
-    onAPIError: { errorURL: "/" },
+    onAPIError: { errorURL: "/refused" },
     account: { updateAccountOnSignIn: false },
     databaseHooks: {
       user: {
@@ -48,6 +48,13 @@ let auth: ReturnType<typeof createAuth> | undefined;
 export function getAuth() {
   auth ??= createAuth();
   return auth;
+}
+
+/** The user with the database, for a page. Null when nobody is signed in. */
+export async function getAccess() {
+  const user = await getUser();
+  const db = getDb();
+  return user && db ? { user, db } : null;
 }
 
 export type SignedIn = { id: string; name: string; email: string };

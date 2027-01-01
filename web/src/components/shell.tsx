@@ -1,36 +1,10 @@
-import Link from "next/link";
-import { Suspense } from "react";
 import { signIn } from "@/app/actions";
 import { Dial } from "@/components/dial";
-import { Pages, Submit } from "@/components/ui";
-import type { PrismaClient } from "@/generated/prisma/client";
-import { getAuth, getUser, type SignedIn } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { Submit } from "@/components/ui";
+import { getAuth } from "@/lib/auth";
 
 export function Loading() {
   return <p className="loading" role="status">Loading</p>;
-}
-
-type Content = (props: { user: SignedIn; db: PrismaClient }) => Promise<React.ReactNode>;
-
-/** Asks for a sign-in first, then shows [content]. */
-export function Private({ content }: { content: Content }) {
-  return <Suspense fallback={<Loading />}><Gate content={content} /></Suspense>;
-}
-
-async function Gate({ content }: { content: Content }) {
-  const user = await getUser();
-  const db = getDb();
-  if (!user || !db) return <SignIn />;
-  return (
-    <>
-      <header className="bar wrap">
-        <Link href="/" className="brand">FocusForge</Link>
-        <Pages />
-      </header>
-      <main>{await content({ user, db })}</main>
-    </>
-  );
 }
 
 /** A page with one thing to do. */
